@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1E4A63">
+<meta name="description" content="SIGED 7733: asistencia y Libro de Temas sin conexión">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SIGED 7733">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>SIGED 7733 Offline</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+
+<style>
+:root{
+  --c1:#1E4A63;
+  --c2:#009CD9;
+  --ok:#0A7D4F;
+  --warn:#B86E00;
+  --err:#B71C1C;
+  --bg:#F4FAFA;
+  --card:#FFFFFF;
+  --line:#CFE6EA;
+  --soft:#EEF6F6;
+  --text:#103F3F;
+  --muted:#5F6B73;
+  --r:16px;
+  --sombra:0 6px 18px rgba(0,0,0,.08);
+  --sa-top:env(safe-area-inset-top,0px);
+  --sa-bot:env(safe-area-inset-bottom,0px);
+}
+
+*{box-sizing:border-box;margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  font-size:16px;line-height:1.4;min-height:100vh;min-height:100dvh;
+}
+button,input,select,textarea{font:inherit;color:inherit;}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
+
+/* ---------- Barra superior ---------- */
+.barra{
+  position:sticky;top:0;z-index:50;
+  background:var(--c1);color:#fff;
+  padding:calc(10px + var(--sa-top)) 14px 10px;
+  display:flex;align-items:center;gap:10px;
+  border-bottom:4px solid var(--c2);
+}
+.barra .atras{
+  background:rgba(255,255,255,.15);border:none;color:#fff;border-radius:10px;
+  min-width:42px;height:42px;font-size:20px;display:none;
+}
+.barra .atras.ver{display:inline-flex;align-items:center;justify-content:center;}
+.barra h1{font-size:18px;font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.estado-red{
+  font-size:12px;font-weight:700;padding:5px 10px;border-radius:20px;white-space:nowrap;
+  background:#0A7D4F;color:#fff;
+}
+.estado-red.off{background:#B71C1C;}
+
+/* ---------- Contenido ---------- */
+main{max-width:760px;margin:0 auto;padding:14px 14px calc(90px + var(--sa-bot));}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sombra);padding:16px;margin-bottom:14px;}
+.card h2{font-size:17px;color:var(--c1);margin-bottom:8px;}
+.muted{color:var(--muted);font-size:14px;}
+.chico{font-size:13px;}
+.centro{text-align:center;}
+.fila{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+.fila > *{flex:1 1 140px;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+@media (max-width:520px){.grid2{grid-template-columns:1fr;}}
+
+label{display:block;font-size:13px;font-weight:700;color:var(--c1);margin:0 0 6px;}
+.campo{margin-bottom:12px;}
+input[type=text],input[type=url],input[type=password],input[type=date],input[type=time],select,textarea{
+  width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;
+  background:#fff;font-size:16px;outline:none;
+}
+textarea{min-height:96px;resize:vertical;}
+input:focus,select:focus,textarea:focus{border-color:var(--c2);box-shadow:0 0 0 3px rgba(0,156,217,.15);}
+.contador{text-align:right;font-size:12px;color:var(--muted);margin-top:4px;}
+
+.btn{
+  border:none;border-radius:12px;min-height:48px;padding:12px 18px;font-weight:700;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;
+}
+.btn:disabled{opacity:.55;cursor:not-allowed;}
+.btn-pri{background:var(--c1);color:#fff;}
+.btn-ok{background:var(--ok);color:#fff;}
+.btn-sec{background:#E3EAED;color:var(--c1);}
+.btn-peligro{background:#FDE7E7;color:var(--err);}
+.btn-ancho{width:100%;}
+.btn-chico{min-height:38px;padding:8px 12px;font-size:14px;border-radius:10px;}
+
+/* ---------- Inicio ---------- */
+.saludo{font-size:20px;font-weight:700;color:var(--c1);}
+.menu{display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:14px;}
+@media (min-width:600px){.menu{grid-template-columns:1fr 1fr;}}
+.opcion{
+  background:#fff;border:1px solid var(--line);border-left:6px solid var(--c1);border-radius:var(--r);
+  box-shadow:var(--sombra);padding:16px;text-align:left;display:flex;gap:14px;align-items:center;width:100%;
+}
+.opcion:active{transform:scale(.98);}
+.opcion:disabled{opacity:.5;}
+.opcion .ico{font-size:30px;}
+.opcion b{display:block;font-size:17px;color:var(--c1);}
+.opcion span{font-size:13px;color:var(--muted);}
+.pill{display:inline-block;min-width:24px;padding:2px 8px;border-radius:20px;background:var(--err);color:#fff;font-size:13px;font-weight:700;text-align:center;}
+.pill.ok{background:var(--ok);}
+.pill.warn{background:var(--warn);}
+.aviso{border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:14px;}
+.aviso.info{background:#EEF8FD;border:1px solid #B9DFF0;color:var(--c1);}
+.aviso.warn{background:#FFF6E2;border:1px solid #F2D8A0;color:#6B4A00;}
+.aviso.err{background:#FDECEC;border:1px solid #F3C3C3;color:var(--err);}
+
+/* ---------- Asistencia ---------- */
+.resumen{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px;}
+.resumen span{font-size:13px;font-weight:700;padding:4px 9px;border-radius:20px;background:var(--soft);}
+.alumno{border-bottom:1px solid var(--soft);padding:10px 0;}
+.alumno:last-child{border-bottom:none;}
+.alumno .nom{font-weight:700;font-size:15px;margin-bottom:8px;display:flex;justify-content:space-between;gap:8px;}
+.alumno .nom small{font-weight:400;color:var(--muted);}
+.estados{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;}
+.estados button{
+  min-height:44px;border-radius:10px;border:2px solid var(--line);background:#fff;font-weight:800;font-size:16px;
+}
+.estados button.sel[data-e=P]{background:#0A7D4F;border-color:#0A7D4F;color:#fff;}
+.estados button.sel[data-e=A]{background:#B71C1C;border-color:#B71C1C;color:#fff;}
+.estados button.sel[data-e=J]{background:#6A4FB3;border-color:#6A4FB3;color:#fff;}
+.estados button.sel[data-e=T]{background:#D18A00;border-color:#D18A00;color:#fff;}
+.estados button.sel[data-e=R]{background:#1E6FA8;border-color:#1E6FA8;color:#fff;}
+.extra{display:grid;grid-template-columns:auto 1fr;gap:8px;margin-top:8px;align-items:center;}
+.extra.oculto{display:none;}
+.extra input[type=time]{width:130px;}
+.link{background:none;border:none;color:var(--c2);font-weight:700;font-size:14px;padding:6px 0;}
+.leyenda{font-size:12px;color:var(--muted);margin-bottom:8px;}
+
+/* ---------- Pendientes ---------- */
+.item{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:#fff;}
+.item .tit{font-weight:700;color:var(--c1);}
+.item .det{font-size:13px;color:var(--muted);margin-top:2px;}
+.item .msg{font-size:13px;margin-top:6px;}
+.item .msg.err{color:var(--err);}
+.item .msg.ok{color:var(--ok);}
+.item .acc{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
+.sec-tit{font-size:14px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:18px 4px 8px;}
+
+/* ---------- Barra inferior fija ---------- */
+.pie{
+  position:fixed;left:0;right:0;bottom:0;z-index:40;
+  background:rgba(255,255,255,.96);border-top:1px solid var(--line);
+  padding:10px 14px calc(10px + var(--sa-bot));
+  display:none;
+}
+.pie.ver{display:block;}
+.pie .dentro{max-width:760px;margin:0 auto;display:flex;gap:10px;}
+.pie .btn{flex:1;}
+
+/* ---------- Aviso flotante y cargando ---------- */
+#toast{
+  position:fixed;left:14px;right:14px;bottom:calc(84px + var(--sa-bot));z-index:200;
+  max-width:520px;margin:0 auto;background:#103F3F;color:#fff;border-radius:12px;
+  padding:12px 14px;font-size:15px;box-shadow:0 12px 30px rgba(0,0,0,.25);display:none;white-space:pre-line;
+}
+#toast.err{background:var(--err);}
+#toast.ok{background:var(--ok);}
+#cargando{
+  position:fixed;inset:0;z-index:300;background:rgba(244,250,250,.8);
+  display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;
+  font-weight:700;color:var(--c1);
+}
+.spin{width:44px;height:44px;border-radius:50%;border:5px solid #D9EEF5;border-top-color:var(--c2);animation:g 1s linear infinite;}
+@keyframes g{to{transform:rotate(360deg);}}
+
+.logo{width:84px;height:84px;border-radius:20px;display:block;margin:6px auto 12px;}
+</style>
+</head>
+
+<body>
+
+<header class="barra">
+  <button class="atras" id="btnAtras" type="button" aria-label="Volver" onclick="history.back()">←</button>
+  <h1 id="titulo">SIGED 7733</h1>
+  <span id="estadoRed" class="estado-red">●</span>
+</header>
+
+<main id="app">
+  <div class="card centro"><div class="spin" style="margin:20px auto"></div>Cargando…</div>
+</main>
+
+<div class="pie" id="pie"><div class="dentro" id="pieDentro"></div></div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="cargando"><div class="spin"></div><div id="cargandoTxt">Cargando…</div></div>
+
+<noscript>Esta app necesita JavaScript.</noscript>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
