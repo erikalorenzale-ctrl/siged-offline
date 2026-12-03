@@ -2,7 +2,7 @@
    Guarda la app en el dispositivo para que abra sin internet.
    Las llamadas a SIGED (POST a script.google.com) nunca se guardan. */
 
-const VERSION = "siged-offline-v1";
+const VERSION = "siged-offline-v2";
 
 const ARCHIVOS = [
   "./",
