@@ -1,1308 +1,509 @@
-/* ================================================================
-   SIGED 7733 Offline
-   Asistencia y Libro de Temas sin conexión.
-   Lo cargado queda en el dispositivo y se envía a SIGED
-   cuando hay internet.
-================================================================ */
-(function(){
-"use strict";
+/* =============================================================
+   SIGED® App · aplicación principal
+============================================================= */
+(function () {
+  "use strict";
 
-/* ----------------------------------------------------------------
-   ALMACENAMIENTO LOCAL
----------------------------------------------------------------- */
+  var C = SIGEDCore;
+  var MODULOS = self.SIGED_APP_MODULOS || [];
+  var $ = function (id) { return document.getElementById(id); };
+  var moduloActual = null;
+  var instalar = null;
 
-const K = {
-  cfg:      "sigedoff.cfg",
-  sesion:   "sigedoff.sesion",
-  datos:    "sigedoff.datos",
-  cola:     "sigedoff.cola",
-  borrador: "sigedoff.borrador."
-};
-
-function leer(k, def){
-  try{
-    const v = localStorage.getItem(k);
-    return v == null ? def : JSON.parse(v);
-  }catch(e){
-    return def;
-  }
-}
-
-function guardar(k, v){
-  try{
-    localStorage.setItem(k, JSON.stringify(v));
-    return true;
-  }catch(e){
-    toast("No hay espacio para guardar en este dispositivo.", "err");
-    return false;
-  }
-}
-
-function borrar(k){
-  try{ localStorage.removeItem(k); }catch(e){}
-}
-
-const sesion = () => leer(K.sesion, null);
-const datos  = () => {
-  const d = leer(K.datos, null);
-  const s = sesion();
-  return (d && s && d.usuario === s.usuario) ? d : null;
-};
-const cola   = () => leer(K.cola, []);
-
-function apiUrl(){
-  const c = leer(K.cfg, {});
-  return String(c.apiUrl || (window.SIGED_OFFLINE_CONFIG || {}).apiUrl || "").trim();
-}
-
-/* ----------------------------------------------------------------
-   UTILIDADES
----------------------------------------------------------------- */
-
-const $ = id => document.getElementById(id);
-
-function esc(v){
-  return String(v == null ? "" : v)
-    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
-    .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
-}
-
-function hoyISO(){
-  const d = new Date();
-  return d.getFullYear() + "-" +
-    String(d.getMonth() + 1).padStart(2, "0") + "-" +
-    String(d.getDate()).padStart(2, "0");
-}
-
-function horaActual(){
-  const d = new Date();
-  return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
-}
-
-function fechaAR(iso){
-  const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
-  return m ? m[3] + "/" + m[2] + "/" + m[1] : String(iso || "");
-}
-
-function fechaHoraAR(iso){
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (isNaN(d)) return "";
-  return d.toLocaleDateString("es-AR") + " " +
-    d.toLocaleTimeString("es-AR", { hour:"2-digit", minute:"2-digit" });
-}
-
-function uid(){
-  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-}
-
-function unicos(lista){
-  return [...new Set(lista)];
-}
-
-function ordenar(lista){
-  return lista.sort((a, b) => a.localeCompare(b, "es", { numeric:true }));
-}
-
-let toastT = null;
-
-function toast(msg, tipo){
-  const el = $("toast");
-  el.className = tipo || "";
-  el.textContent = msg;
-  el.style.display = "block";
-  clearTimeout(toastT);
-  toastT = setTimeout(() => { el.style.display = "none"; }, tipo === "err" ? 6000 : 3500);
-}
-
-function cargando(on, txt){
-  $("cargandoTxt").textContent = txt || "Cargando…";
-  $("cargando").style.display = on ? "flex" : "none";
-}
-
-const enLinea = () => navigator.onLine !== false;
-
-/* ----------------------------------------------------------------
-   CONEXIÓN CON SIGED
-   POST de texto plano: Apps Script lo acepta sin
-   "preflight" CORS y responde JSON.
----------------------------------------------------------------- */
-
-async function llamar(accion, payload, segundos){
-
-  const url = apiUrl();
-  if (!url) throw new Error("Falta configurar la dirección de SIGED.");
-
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), (segundos || 45) * 1000);
-
-  let resp;
-
-  try{
-    resp = await fetch(url, {
-      method:   "POST",
-      body:     JSON.stringify(Object.assign({ accion }, payload || {})),
-      redirect: "follow",
-      signal:   ctrl.signal
-    });
-  }catch(e){
-    const err = new Error(
-      e.name === "AbortError"
-        ? "SIGED tardó demasiado en responder."
-        : "Sin conexión con SIGED."
-    );
-    err.red = true;
-    throw err;
-  }finally{
-    clearTimeout(t);
-  }
-
-  let json;
-
-  try{
-    json = await resp.json();
-  }catch(e){
-    const err = new Error(
-      "SIGED no respondió como se esperaba. Revisá que la dirección termine en /exec " +
-      "y que el archivo ApiOffline.gs esté publicado en una versión nueva."
-    );
-    err.red = true;
-    throw err;
-  }
-
-  if (json && !json.ok && /sesi[oó]n (expirada|inv[aá]lida)/i.test(json.msg || "")){
-    const s = sesion();
-    if (s){ s.token = ""; guardar(K.sesion, s); }
-    const err = new Error("La sesión venció. Ingresá de nuevo para enviar.");
-    err.sesion = true;
-    throw err;
-  }
-
-  return json;
-}
-
-/* ----------------------------------------------------------------
-   DATOS DE CURSOS
----------------------------------------------------------------- */
-
-async function actualizarDatos(silencioso){
-
-  const s = sesion();
-  if (!s || !s.token){
-    if (!silencioso) irA("login", "Ingresá para descargar tus cursos.");
-    return false;
-  }
-
-  if (!enLinea()){
-    if (!silencioso) toast("Necesitás internet para actualizar los cursos.", "err");
-    return false;
-  }
-
-  if (!silencioso) cargando(true, "Descargando cursos y estudiantes…");
-
-  try{
-
-    const r = await llamar("datos", { token:s.token }, 90);
-
-    if (!r.ok) throw new Error(r.msg || "No se pudieron descargar los datos.");
-
-    guardar(K.datos, Object.assign({ usuario:s.usuario }, r.data));
-
-    if (!silencioso){
-      const n = Object.keys(r.data.estudiantes || {}).length;
-      toast("Listo: " + n + " curso(s) disponibles sin conexión.", "ok");
-    }
-
-    return true;
-
-  }catch(e){
-
-    if (e.sesion){ irA("login", e.message); return false; }
-    if (!silencioso) toast(e.message, "err");
-    return false;
-
-  }finally{
-
-    if (!silencioso) cargando(false);
-    render();
-
-  }
-}
-
-/* ----------------------------------------------------------------
-   COLA DE ENVÍO
----------------------------------------------------------------- */
-
-function guardarEnCola(tipo, clave, datosItem, idEditar){
-
-  const s = sesion();
-  const lista = cola();
-  const ahora = new Date().toISOString();
-
-  // Se reemplaza el mismo registro todavía no enviado
-  let item = idEditar
-    ? lista.find(x => x.id === idEditar)
-    : lista.find(x => x.tipo === tipo && x.clave === clave && x.usuario === s.usuario && x.estado !== "enviado");
-
-  if (item){
-    item.clave = clave;
-    item.datos = datosItem;
-    item.estado = "pendiente";
-    item.msg = "";
-    item.actualizado = ahora;
-  }else{
-    item = {
-      id: uid(), tipo, clave, usuario:s.usuario,
-      datos: datosItem, estado:"pendiente", msg:"",
-      creado: ahora, actualizado: ahora
-    };
-    lista.push(item);
-  }
-
-  if (!guardar(K.cola, lista)) return null;
-
-  actualizarIndicadores();
-  return item;
-}
-
-function contarCola(){
-  const s = sesion();
-  const mios = cola().filter(x => s && x.usuario === s.usuario);
-  return {
-    pendientes: mios.filter(x => x.estado === "pendiente").length,
-    errores:    mios.filter(x => x.estado === "error").length,
-    enviados:   mios.filter(x => x.estado === "enviado").length,
-    otros:      cola().filter(x => !s || x.usuario !== s.usuario).filter(x => x.estado !== "enviado").length
+  /* ---------------- íconos ---------------- */
+  var P = {
+    asistencia: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/>',
+    libro: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/><path d="M8 7h8M8 11h6"/>',
+    ruta: '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16"/>',
+    notas: '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+    ficha: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2.5"/><path d="M5.5 16.5c.8-1.6 2-2.5 3.5-2.5s2.7.9 3.5 2.5M15 9h3M15 13h3"/>',
+    entrevista: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/>',
+    matricula: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>',
+    previas: '<path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/>',
+    registro: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
+    observacion: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
+    licencia: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 15l2 2 4-4"/>',
+    agenda: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M7 14h4M7 18h7"/>',
+    firma: '<path d="M3 21c3-1 4-4 6-4s1 3 4 3 3-2 5-2"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L9 17l-4 1 1-4z"/>',
+    personal: '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2M2 13h20"/>',
+    nube: '<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/><path d="m9 14 3-3 3 3M12 11v8"/>',
+    "nube-off": '<path d="M22.61 16.95A5 5 0 0 0 18 10h-1.26a8 8 0 0 0-7.05-6M5 5a8 8 0 0 0 4 15h9a5 5 0 0 0 1.7-.3M1 1l22 22"/>',
+    menu: '<path d="M3 6h18M3 12h18M3 18h18"/>',
+    volver: '<path d="M19 12H5M12 19l-7-7 7-7"/>',
+    sync: '<path d="M21 2v6h-6M3 22v-6h6"/><path d="M21 13a9 9 0 0 1-15.36 6.36L3 16M3 11a9 9 0 0 1 15.36-6.36L21 8"/>',
+    config: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+    salir: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/>',
+    descarga: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/>',
+    info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+    ojo: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
+    ojoNo: '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19M1 1l22 22"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>'
   };
-}
-
-function limpiarEnviadosViejos(){
-  const limite = Date.now() - 30 * 24 * 3600 * 1000;
-  const lista = cola().filter(x =>
-    x.estado !== "enviado" || new Date(x.enviado || x.actualizado).getTime() > limite
-  );
-  guardar(K.cola, lista);
-}
-
-let SINCRONIZANDO = false;
-
-async function sincronizar(opciones){
-
-  opciones = opciones || {};
-
-  if (SINCRONIZANDO) return;
-
-  const s = sesion();
-  if (!s) return;
-
-  const lista = cola();
-  const aEnviar = lista.filter(x =>
-    x.usuario === s.usuario &&
-    (x.estado === "pendiente" || (opciones.conErrores && x.estado === "error"))
-  );
-
-  if (!aEnviar.length){
-    if (!opciones.silencioso) toast("No hay nada pendiente de envío.");
-    return;
+  function svg(n) {
+    return '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (P[n] || P.info) + "</svg>";
+  }
+  function pintarIconos(raiz) {
+    (raiz || document).querySelectorAll("[data-ico]").forEach(function (el) { el.outerHTML = svg(el.getAttribute("data-ico")); });
+  }
+  function esc(v) {
+    return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
   }
 
-  if (!enLinea()){
-    if (!opciones.silencioso) toast("Sin internet. Se enviará automáticamente al conectarse.", "err");
-    return;
+  /* ---------------- utilidades de interfaz ---------------- */
+  var tToast = null;
+  function toast(msg, tipo) {
+    var t = $("toast");
+    t.className = "toast " + (tipo || "");
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout(tToast);
+    tToast = setTimeout(function () { t.hidden = true; }, 4200);
   }
 
-  if (!s.token){
-    if (!opciones.silencioso) irA("login", "Para enviar lo cargado, ingresá de nuevo.");
-    return;
+  function modal(titulo, html, botones) {
+    $("mdTitulo").textContent = titulo;
+    $("mdCuerpo").innerHTML = html;
+    var pie = $("mdPie");
+    pie.innerHTML = "";
+    (botones || []).forEach(function (b) {
+      var el = document.createElement("button");
+      el.className = "btn " + (b.clase || "btn-sec");
+      el.textContent = b.texto;
+      el.onclick = b.accion || cerrarModal;
+      pie.appendChild(el);
+    });
+    $("modal").hidden = false;
+  }
+  function cerrarModal() { $("modal").hidden = true; }
+
+  function mostrar(vista) {
+    ["vLogin", "vInicio", "vModulo"].forEach(function (v) { $(v).hidden = v !== vista; });
+    document.body.classList.toggle("en-modulo", vista === "vModulo");
+    $("menuFlot").hidden = true;
   }
 
-  SINCRONIZANDO = true;
-  actualizarIndicadores();
-  if (!opciones.silencioso) cargando(true, "Enviando a SIGED… (0/" + aEnviar.length + ")");
+  function normRol(r) {
+    return String(r || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\./g, "").trim();
+  }
 
-  let ok = 0, errores = 0, cortado = "";
+  /* ---------------- estado de conexión ---------------- */
+  var enLinea = navigator.onLine;
+  function pintarEstado() {
+    ["estadoRed", "estadoRed2"].forEach(function (id) {
+      var el = $(id);
+      el.classList.toggle("off", !enLinea);
+      el.querySelector("b").textContent = enLinea ? "En línea" : "Sin conexión";
+      el.title = enLinea ? "Conectado al servidor" : "Sin conexión: los cambios se guardan en el equipo";
+    });
+    $("avisoOffline").hidden = enLinea;
+  }
+  function setEnLinea(v) {
+    var antes = enLinea;
+    enLinea = v;
+    pintarEstado();
+    if (v && !antes) sincronizar(true);
+  }
 
-  try{
+  /* ---------------- cola ---------------- */
+  function contarCola() {
+    var s = C.sesion();
+    if (!s) return Promise.resolve(0);
+    return SIGEDDB.colaListar().then(function (l) {
+      var mios = l.filter(function (x) { return x.usuario === s.usuario; });
+      var n = mios.length;
+      var num = $("numCola");
+      num.textContent = n;
+      num.hidden = !n;
+      var porMod = {};
+      mios.forEach(function (x) { porMod[x.modulo] = (porMod[x.modulo] || 0) + 1; });
+      document.querySelectorAll(".card[data-mod]").forEach(function (c) {
+        var p = c.querySelector(".pend");
+        var k = porMod[c.getAttribute("data-mod")] || 0;
+        if (k) {
+          if (!p) { p = document.createElement("span"); p.className = "pend"; c.appendChild(p); }
+          p.textContent = k + (k === 1 ? " pendiente" : " pendientes");
+        } else if (p) p.remove();
+      });
+      return n;
+    });
+  }
 
-    for (let i = 0; i < aEnviar.length; i += 10){
+  var nombreMod = function (id) {
+    var m = MODULOS.find(function (x) { return x.id === id; });
+    return m ? m.titulo : id;
+  };
 
-      const lote = aEnviar.slice(i, i + 10);
-
-      const r = await llamar("sync", {
-        token: s.token,
-        items: lote.map(x => ({ id:x.id, tipo:x.tipo, datos:x.datos }))
-      }, 300);
-
-      if (!r.ok) throw new Error(r.msg || "SIGED no pudo recibir los datos.");
-
-      const actual = cola();
-
-      (r.resultados || []).forEach(res => {
-        const it = actual.find(x => x.id === res.id);
+  function verCola() {
+    var s = C.sesion();
+    SIGEDDB.colaListar().then(function (l) {
+      l = l.filter(function (x) { return x.usuario === s.usuario; });
+      var html = l.length ? "" : '<div class="vacio">No hay cambios pendientes. Todo está enviado.</div>';
+      l.forEach(function (x) {
+        var f = new Date(x.ts).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+        html += '<div class="cola-item' + (x.estado === "error" ? " error" : "") + '" data-id="' + esc(x.id) + '">' +
+          "<b>" + esc(nombreMod(x.modulo)) + "</b>" +
+          "<small>" + esc(x.fn) + " · cargado el " + esc(f) + "</small>" +
+          (x.estado === "error" ? '<div class="err">No se pudo enviar: ' + esc(x.error) + "</div>" : "<small>Pendiente de envío</small>") +
+          '<div class="acc">' +
+          (x.estado === "error" ? '<button class="btn btn-sec btn-chico" data-acc="reintentar">Reintentar</button>' : "") +
+          '<button class="btn btn-rojo btn-chico" data-acc="descartar">Descartar</button></div></div>';
+      });
+      modal("Cambios pendientes de envío", html, [
+        { texto: "Cerrar" },
+        { texto: "Enviar ahora", clase: "btn-prim", accion: function () { cerrarModal(); sincronizar(false); } }
+      ]);
+      $("mdCuerpo").onclick = function (ev) {
+        var b = ev.target.closest("button[data-acc]");
+        if (!b) return;
+        var id = b.closest(".cola-item").getAttribute("data-id");
+        var it = l.find(function (x) { return x.id === id; });
         if (!it) return;
-        if (res.estado === "ok" || res.estado === "duplicado"){
-          it.estado = "enviado";
-          it.enviado = new Date().toISOString();
-          it.msg = res.estado === "duplicado"
-            ? "Ya estaba registrado en SIGED."
-            : (res.claseNro ? "Registrado como clase N° " + res.claseNro + "." : (res.msg || "Enviado."));
-          ok++;
-        }else{
-          it.estado = "error";
-          it.msg = res.msg || "No se pudo guardar.";
-          errores++;
+        if (b.getAttribute("data-acc") === "descartar") {
+          if (!confirm("¿Descartar este cambio? No se va a enviar al servidor y no se puede recuperar.")) return;
+          SIGEDDB.colaBorrar(id).then(function () { contarCola(); verCola(); });
+        } else {
+          it.estado = "pendiente"; it.error = "";
+          SIGEDDB.colaActualizar(it).then(function () { cerrarModal(); sincronizar(false); });
         }
-      });
-
-      guardar(K.cola, actual);
-
-      if (!opciones.silencioso){
-        $("cargandoTxt").textContent =
-          "Enviando a SIGED… (" + Math.min(i + 10, aEnviar.length) + "/" + aEnviar.length + ")";
-      }
-    }
-
-  }catch(e){
-
-    cortado = e.message;
-    if (e.sesion && !opciones.silencioso) irA("login", e.message);
-
-  }finally{
-
-    SINCRONIZANDO = false;
-    cargando(false);
-    limpiarEnviadosViejos();
-    actualizarIndicadores();
-
-    if (!opciones.silencioso || ok || errores){
-      let msg = [];
-      if (ok) msg.push("✔ Enviados: " + ok);
-      if (errores) msg.push("⚠ Con error: " + errores + " (ver Pendientes)");
-      if (cortado) msg.push(cortado + "\nLo que falta queda guardado y se reintenta luego.");
-      if (msg.length) toast(msg.join("\n"), errores || cortado ? "err" : "ok");
-    }
-
-    render();
-  }
-}
-
-/* ----------------------------------------------------------------
-   NAVEGACIÓN (#/pantalla) — el botón atrás del celular funciona
----------------------------------------------------------------- */
-
-let MENSAJE_LOGIN = "";
-
-function irA(ruta, mensaje){
-  if (ruta === "login") MENSAJE_LOGIN = mensaje || "";
-  if (location.hash === "#/" + ruta) render();
-  else location.hash = "#/" + ruta;
-}
-
-function rutaActual(){
-  return (location.hash || "#/inicio").replace(/^#\//, "") || "inicio";
-}
-
-window.addEventListener("hashchange", render);
-
-$("btnAtras").onclick = () => {
-  if (history.length > 1) history.back();
-  else irA("inicio");
-};
-
-function encabezado(titulo, conAtras){
-  $("titulo").textContent = titulo;
-  $("btnAtras").classList.toggle("ver", !!conAtras);
-}
-
-function pie(html){
-  $("pieDentro").innerHTML = html || "";
-  $("pie").classList.toggle("ver", !!html);
-}
-
-function render(){
-
-  const ruta = rutaActual();
-  const s = sesion();
-
-  if (!apiUrl() && ruta !== "config") return vistaConfig();
-  if (ruta === "config") return vistaConfig();
-
-  if (!s || !s.usuario) return vistaLogin();
-  if (ruta === "login") return vistaLogin();
-
-  if (ruta === "asistencia") return vistaAsistencia(null);
-  if (ruta === "libro") return vistaLibro(null);
-  if (ruta === "pendientes") return vistaPendientes();
-
-  if (ruta.indexOf("editar/") === 0){
-    const it = cola().find(x => x.id === ruta.slice(7));
-    if (it && it.tipo === "asistencia") return vistaAsistencia(it);
-    if (it && it.tipo === "libroTemas") return vistaLibro(it);
-  }
-
-  return vistaInicio();
-}
-
-/* ----------------------------------------------------------------
-   PANTALLA: CONFIGURACIÓN
----------------------------------------------------------------- */
-
-function vistaConfig(){
-
-  encabezado("Configuración", !!apiUrl());
-  pie("");
-
-  $("app").innerHTML = `
-    <div class="card">
-      <img class="logo" src="icons/icon-192.png" alt="">
-      <h2 class="centro">Conectar con SIGED</h2>
-      <p class="muted centro" style="margin-bottom:14px">
-        Pegá la dirección de SIGED (la que termina en <b>/exec</b>).
-        Se hace una sola vez en cada dispositivo.
-      </p>
-      <div class="campo">
-        <label for="cfgUrl">Dirección de SIGED</label>
-        <input id="cfgUrl" type="url" inputmode="url" autocomplete="off"
-          placeholder="https://script.google.com/macros/s/…/exec" value="${esc(apiUrl())}">
-      </div>
-      <button class="btn btn-pri btn-ancho" id="cfgProbar" type="button">Probar y guardar</button>
-      <p class="muted chico" style="margin-top:12px">
-        Si no la tenés, pedila a quien administra SIGED.
-      </p>
-    </div>`;
-
-  $("cfgProbar").onclick = async () => {
-
-    const url = $("cfgUrl").value.trim();
-
-    if (!/^https:\/\/script\.google(usercontent)?\.com\/.+\/exec\/?$/.test(url)){
-      toast("La dirección debe empezar con https://script.google.com/ y terminar en /exec", "err");
-      return;
-    }
-
-    const anterior = leer(K.cfg, {});
-    guardar(K.cfg, Object.assign({}, anterior, { apiUrl:url }));
-
-    if (!enLinea()){
-      toast("Guardada. No se pudo probar porque no hay internet.");
-      irA("inicio");
-      return;
-    }
-
-    cargando(true, "Probando conexión…");
-
-    try{
-      const r = await llamar("ping", {}, 30);
-      if (!r || !r.ok) throw new Error((r && r.msg) || "SIGED no respondió.");
-      toast("Conexión correcta con SIGED.", "ok");
-      irA(sesion() ? "inicio" : "login");
-    }catch(e){
-      guardar(K.cfg, anterior);
-      toast(e.message, "err");
-    }finally{
-      cargando(false);
-    }
-  };
-}
-
-/* ----------------------------------------------------------------
-   PANTALLA: INGRESO
----------------------------------------------------------------- */
-
-function vistaLogin(){
-
-  const s = sesion();
-  const msg = MENSAJE_LOGIN;
-  MENSAJE_LOGIN = "";
-
-  encabezado("Ingresar", !!(s && s.usuario));
-  pie("");
-
-  $("app").innerHTML = `
-    <div class="card">
-      <img class="logo" src="icons/icon-192.png" alt="">
-      <h2 class="centro">SIGED 7733</h2>
-      <p class="muted centro" style="margin-bottom:14px">
-        Asistencia y Libro de Temas sin conexión
-      </p>
-      ${msg ? `<div class="aviso warn">${esc(msg)}</div>` : ""}
-      ${!enLinea() ? `<div class="aviso err">Para ingresar necesitás internet.
-        ${s && s.usuario ? "Podés seguir trabajando sin conexión y enviar más tarde." : ""}</div>` : ""}
-      <div class="campo">
-        <label for="lgUsuario">Usuario o correo</label>
-        <input id="lgUsuario" type="text" autocomplete="username" autocapitalize="none"
-          autocorrect="off" spellcheck="false" enterkeyhint="next" value="${esc(s ? s.usuario : "")}">
-      </div>
-      <div class="campo">
-        <label for="lgClave">Contraseña</label>
-        <input id="lgClave" type="password" autocomplete="current-password" enterkeyhint="go">
-      </div>
-      <button class="btn btn-pri btn-ancho" id="lgEntrar" type="button">Ingresar</button>
-      ${s && s.usuario ? `<button class="btn btn-sec btn-ancho" style="margin-top:10px" type="button"
-          onclick="location.hash='#/inicio'">Seguir sin conexión</button>` : ""}
-      <p class="muted chico centro" style="margin-top:14px">
-        La contraseña no se guarda en el dispositivo.
-      </p>
-    </div>`;
-
-  $("lgUsuario").onkeydown = e => { if (e.key === "Enter"){ e.preventDefault(); $("lgClave").focus(); } };
-  $("lgClave").onkeydown = e => { if (e.key === "Enter"){ e.preventDefault(); entrar(); } };
-  $("lgEntrar").onclick = entrar;
-
-  async function entrar(){
-
-    const usuario = $("lgUsuario").value.trim();
-    const clave = $("lgClave").value;
-
-    if (!usuario || !clave){ toast("Completá usuario y contraseña.", "err"); return; }
-    if (!enLinea()){ toast("Sin internet no se puede ingresar.", "err"); return; }
-
-    cargando(true, "Ingresando…");
-
-    try{
-
-      const r = await llamar("login", { usuario, clave }, 45);
-
-      if (!r.ok) throw new Error(r.msg || "No se pudo ingresar.");
-
-      const antes = sesion();
-
-      guardar(K.sesion, {
-        usuario: r.usuario,
-        rol:     r.rol,
-        roles:   r.roles || [],
-        token:   r.token,
-        desde:   new Date().toISOString()
-      });
-
-      if (!antes || antes.usuario !== r.usuario || !datos()){
-        cargando(true, "Descargando cursos y estudiantes…");
-        await actualizarDatos(true);
-      }
-
-      cargando(false);
-      toast("Bienvenido/a, " + r.usuario + ".", "ok");
-      location.hash = "#/inicio";
-
-      // envía lo que haya quedado pendiente
-      sincronizar({ silencioso:true });
-
-    }catch(e){
-      toast(e.message, "err");
-    }finally{
-      cargando(false);
-    }
-  }
-}
-
-/* ----------------------------------------------------------------
-   PANTALLA: INICIO
----------------------------------------------------------------- */
-
-let PROMPT_INSTALAR = null;
-
-window.addEventListener("beforeinstallprompt", e => {
-  e.preventDefault();
-  PROMPT_INSTALAR = e;
-  if (rutaActual() === "inicio") render();
-});
-
-window.addEventListener("appinstalled", () => {
-  PROMPT_INSTALAR = null;
-  toast("App instalada.", "ok");
-});
-
-function esIOS(){
-  return /iphone|ipad|ipod/i.test(navigator.userAgent) ||
-    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-}
-
-function instalada(){
-  return window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-}
-
-function vistaInicio(){
-
-  const s = sesion();
-  const d = datos();
-  const c = contarCola();
-
-  encabezado("SIGED 7733", false);
-  pie("");
-
-  const tarjetaInstalar = instalada() ? "" :
-    PROMPT_INSTALAR
-      ? `<div class="card"><h2>📲 Instalar en este dispositivo</h2>
-           <p class="muted" style="margin-bottom:10px">Queda como una app más y abre sin internet.</p>
-           <button class="btn btn-pri btn-ancho" id="btnInstalar" type="button">Instalar app</button></div>`
-      : esIOS()
-        ? `<div class="aviso info">📲 <b>Para instalar en iPhone/iPad:</b> abrí esta página en Safari,
-             tocá <b>Compartir</b> (□↑) y elegí <b>Agregar a inicio</b>.</div>`
-        : "";
-
-  $("app").innerHTML = `
-    <div class="card">
-      <div class="saludo">Hola, ${esc(s.usuario)}</div>
-      <div class="muted">${esc((s.roles && s.roles.length ? s.roles : [s.rol]).filter(Boolean).join(" · "))}</div>
-    </div>
-
-    ${!d ? `<div class="aviso warn">
-        Todavía no hay cursos descargados en este dispositivo.
-        ${enLinea() ? "Tocá <b>Actualizar cursos</b>." : "Conectate a internet para descargarlos."}
-      </div>` : ""}
-
-    ${c.otros ? `<div class="aviso info">Hay ${c.otros} registro(s) de otro usuario en este dispositivo.
-      Se enviarán cuando esa persona ingrese.</div>` : ""}
-
-    <div class="menu">
-      <button class="opcion" type="button" onclick="location.hash='#/asistencia'" ${d ? "" : "disabled"}>
-        <span class="ico">✅</span>
-        <span><b>Tomar asistencia</b><span>Presentes, ausentes, tardanzas y retiros</span></span>
-      </button>
-      <button class="opcion" type="button" onclick="location.hash='#/libro'" ${d ? "" : "disabled"}>
-        <span class="ico">📘</span>
-        <span><b>Libro de Temas</b><span>Registrar la clase del día</span></span>
-      </button>
-      <button class="opcion" type="button" onclick="location.hash='#/pendientes'">
-        <span class="ico">📤</span>
-        <span><b>Pendientes de envío
-          ${c.pendientes ? `<span class="pill warn">${c.pendientes}</span>` : ""}
-          ${c.errores ? `<span class="pill">${c.errores}</span>` : ""}</b>
-          <span>Lo cargado sin conexión</span></span>
-      </button>
-    </div>
-
-    <div class="card">
-      <h2>🔄 Sincronización</h2>
-      <p class="muted" style="margin-bottom:4px">
-        ${c.pendientes ? `<b>${c.pendientes}</b> registro(s) esperando para enviarse.` : "No hay registros pendientes."}
-        ${c.errores ? ` <b style="color:var(--err)">${c.errores} con error.</b>` : ""}
-      </p>
-      <p class="muted chico" style="margin-bottom:12px">
-        Cursos descargados: ${d ? esc(fechaHoraAR(d.actualizado)) : "nunca"}
-        ${s.token ? "" : " · <b>Ingresá de nuevo para enviar.</b>"}
-      </p>
-      <div class="fila">
-        <button class="btn btn-ok" type="button" id="btnSync">Enviar ahora</button>
-        <button class="btn btn-sec" type="button" id="btnDatos">Actualizar cursos</button>
-      </div>
-    </div>
-
-    ${tarjetaInstalar}
-
-    <div class="card">
-      <div class="fila">
-        <a class="btn btn-sec" href="${esc(apiUrl())}" target="_blank" rel="noopener">Abrir SIGED completo</a>
-        <button class="btn btn-sec" type="button" onclick="location.hash='#/config'">Dirección de SIGED</button>
-        <button class="btn btn-peligro" type="button" id="btnSalir">Salir</button>
-      </div>
-    </div>`;
-
-  $("btnSync").onclick = () => {
-    if (!s.token) irA("login", "Para enviar lo cargado, ingresá de nuevo.");
-    else sincronizar({ conErrores:true });
-  };
-
-  $("btnDatos").onclick = () => actualizarDatos(false);
-
-  $("btnSalir").onclick = () => {
-    const n = contarCola();
-    const pend = n.pendientes + n.errores;
-    if (!confirm(pend
-      ? "Tenés " + pend + " registro(s) sin enviar. Quedan guardados en este dispositivo y se enviarán cuando vuelvas a ingresar.\n\n¿Salir?"
-      : "¿Cerrar la sesión en este dispositivo?")) return;
-    borrar(K.sesion);
-    irA("login");
-  };
-
-  const bi = $("btnInstalar");
-  if (bi) bi.onclick = async () => {
-    if (!PROMPT_INSTALAR) return;
-    PROMPT_INSTALAR.prompt();
-    try{ await PROMPT_INSTALAR.userChoice; }catch(e){}
-    PROMPT_INSTALAR = null;
-    render();
-  };
-}
-
-/* ----------------------------------------------------------------
-   SELECTORES CURSO / ASIGNATURA
----------------------------------------------------------------- */
-
-function opcionesHtml(lista, valor, vacio){
-  return `<option value="">${esc(vacio)}</option>` +
-    lista.map(v => `<option value="${esc(v)}" ${v === valor ? "selected" : ""}>${esc(v)}</option>`).join("");
-}
-
-function conectarCursoAsignatura(asignaciones, curso, asignatura, alCambiar){
-
-  const selC = $("fCurso");
-  const selA = $("fAsig");
-
-  const cursos = ordenar(unicos(asignaciones.map(a => a.curso)));
-
-  const llenarAsig = (valor) => {
-    const c = selC.value;
-    const lista = ordenar(unicos(asignaciones.filter(a => a.curso === c).map(a => a.asignatura)));
-    if (valor && lista.indexOf(valor) < 0) lista.push(valor);
-    selA.innerHTML = opcionesHtml(lista, valor, c ? "Elegí la asignatura" : "Primero elegí el curso");
-    if (!valor && lista.length === 1) selA.value = lista[0];
-  };
-
-  if (curso && cursos.indexOf(curso) < 0) cursos.push(curso);
-  selC.innerHTML = opcionesHtml(cursos, curso, "Elegí el curso");
-  if (!curso && cursos.length === 1) selC.value = cursos[0];
-
-  llenarAsig(asignatura);
-
-  selC.onchange = () => { llenarAsig(""); alCambiar(); };
-  selA.onchange = alCambiar;
-}
-
-/* ----------------------------------------------------------------
-   PANTALLA: ASISTENCIA
----------------------------------------------------------------- */
-
-const ESTADOS = [
-  ["P", "Presente"],
-  ["A", "Ausente"],
-  ["J", "Ausente justificado"],
-  ["T", "Tardanza"],
-  ["R", "Retiro"]
-];
-
-function vistaAsistencia(item){
-
-  const d = datos();
-  if (!d){ irA("inicio"); return; }
-
-  const editando = item ? item.datos : null;
-  const borrador = !item ? leer(K.borrador + "asistencia", null) : null;
-  const base = editando || borrador || {};
-
-  // marcas: legajo → { estado, horaRetiro, obs }
-  let marcas = {};
-  (base.estudiantes || []).forEach(e => {
-    marcas[e.legajo] = { estado:e.estado, horaRetiro:e.horaRetiro || "", obs:e.obs || "" };
-  });
-
-  encabezado(item ? "Editar asistencia" : "Asistencia", true);
-
-  $("app").innerHTML = `
-    ${borrador && !item ? `<div class="aviso info">Se recuperó la asistencia que estabas cargando.
-      <button class="link" type="button" id="descartar">Descartar</button></div>` : ""}
-
-    ${item && item.estado === "error" ? `<div class="aviso err">${esc(item.msg)}</div>` : ""}
-
-    <div class="card">
-      <div class="campo">
-        <label for="fCurso">Curso</label>
-        <select id="fCurso"></select>
-      </div>
-      <div class="campo">
-        <label for="fAsig">Asignatura</label>
-        <select id="fAsig"></select>
-      </div>
-      <div class="campo" style="margin-bottom:0">
-        <label for="fFecha">Fecha</label>
-        <input id="fFecha" type="date" max="${hoyISO()}" value="${esc(base.fecha || hoyISO())}">
-      </div>
-    </div>
-
-    <div id="aviso2"></div>
-    <div class="card" id="lista"><p class="muted">Elegí curso y asignatura.</p></div>`;
-
-  if ($("descartar")) $("descartar").onclick = () => {
-    borrar(K.borrador + "asistencia");
-    render();
-  };
-
-  conectarCursoAsignatura(d.asignaciones || [], base.curso || "", base.asignatura || "", () => {
-    if (!item) cargarExistente();
-    dibujarLista();
-    guardarBorrador();
-  });
-
-  $("fFecha").onchange = () => {
-    if (!item) cargarExistente();
-    dibujarLista();
-    guardarBorrador();
-  };
-
-  /* Si ya hay una asistencia de ese día sin enviar, se abre para editarla */
-  function cargarExistente(){
-    const clave = claveAsistencia();
-    const s = sesion();
-    const prev = cola().find(x => x.tipo === "asistencia" && x.clave === clave && x.usuario === s.usuario);
-    $("aviso2").innerHTML = "";
-    if (prev && prev.estado !== "enviado"){
-      marcas = {};
-      prev.datos.estudiantes.forEach(e => {
-        marcas[e.legajo] = { estado:e.estado, horaRetiro:e.horaRetiro || "", obs:e.obs || "" };
-      });
-      $("aviso2").innerHTML = `<div class="aviso info">Ya cargaste esta asistencia (sin enviar). Podés corregirla.</div>`;
-    }else if (prev){
-      $("aviso2").innerHTML = `<div class="aviso warn">Esta asistencia ya se envió a SIGED.
-        Si la guardás de nuevo, se actualiza.</div>`;
-    }
-  }
-
-  function claveAsistencia(){
-    return [$("fFecha").value, $("fCurso").value, $("fAsig").value].join("|");
-  }
-
-  function alumnos(){
-    return (d.estudiantes && d.estudiantes[$("fCurso").value]) || [];
-  }
-
-  function resumenHtml(){
-    const n = { P:0, A:0, J:0, T:0, R:0 };
-    alumnos().forEach(a => { const m = marcas[a.legajo]; if (m && n[m.estado] !== undefined) n[m.estado]++; });
-    return ESTADOS.map(([e, t]) => `<span title="${t}">${e}: ${n[e]}</span>`).join("");
-  }
-
-  function dibujarLista(){
-
-    const lista = $("lista");
-    const curso = $("fCurso").value;
-    const asig = $("fAsig").value;
-
-    if (!curso || !asig){
-      lista.innerHTML = `<p class="muted">Elegí curso y asignatura.</p>`;
-      pie("");
-      return;
-    }
-
-    const al = alumnos();
-
-    if (!al.length){
-      lista.innerHTML = `<p class="muted">No hay estudiantes descargados para ${esc(curso)}.
-        Actualizá los cursos desde el inicio cuando tengas internet.</p>`;
-      pie("");
-      return;
-    }
-
-    // Por defecto: presente
-    al.forEach(a => { if (!marcas[a.legajo]) marcas[a.legajo] = { estado:"P", horaRetiro:"", obs:"" }; });
-
-    lista.innerHTML = `
-      <div class="fila" style="justify-content:space-between;margin-bottom:4px">
-        <h2 style="margin:0;flex:0 1 auto">${al.length} estudiantes</h2>
-        <button class="btn btn-sec btn-chico" style="flex:0 0 auto" type="button" id="todosP">Todos presentes</button>
-      </div>
-      <div class="leyenda">P presente · A ausente · J justificado · T tardanza · R retiro</div>
-      <div class="resumen" id="resumen">${resumenHtml()}</div>
-      ${al.map((a, i) => {
-        const m = marcas[a.legajo];
-        const verExtra = m.estado === "R" || m.obs;
-        return `
-        <div class="alumno" data-leg="${esc(a.legajo)}">
-          <div class="nom"><span>${i + 1}. ${esc(a.nombre || "(sin nombre)")}</span><small>${esc(a.legajo)}</small></div>
-          <div class="estados">
-            ${ESTADOS.map(([e, t]) =>
-              `<button type="button" data-e="${e}" title="${t}" aria-label="${t}"
-                 class="${m.estado === e ? "sel" : ""}">${e}</button>`).join("")}
-          </div>
-          <button class="link" type="button" data-obs ${verExtra ? 'style="display:none"' : ""}>+ Observación</button>
-          <div class="extra ${verExtra ? "" : "oculto"}">
-            <label style="margin:0" ${m.estado === "R" ? "" : 'hidden'}>Hora retiro</label>
-            <input type="time" value="${esc(m.horaRetiro)}" data-hora ${m.estado === "R" ? "" : "hidden"}>
-            <label style="margin:0">Obs.</label>
-            <input type="text" maxlength="300" value="${esc(m.obs)}" data-o placeholder="Observación (opcional)">
-          </div>
-        </div>`;
-      }).join("")}`;
-
-    $("todosP").onclick = () => {
-      al.forEach(a => { marcas[a.legajo].estado = "P"; marcas[a.legajo].horaRetiro = ""; });
-      dibujarLista();
-      guardarBorrador();
-    };
-
-    lista.querySelectorAll(".alumno").forEach(div => {
-
-      const leg = div.getAttribute("data-leg");
-      const extra = div.querySelector(".extra");
-
-      div.querySelectorAll(".estados button").forEach(b => {
-        b.onclick = () => {
-          const e = b.getAttribute("data-e");
-          marcas[leg].estado = e;
-          if (e === "R" && !marcas[leg].horaRetiro) marcas[leg].horaRetiro = horaActual();
-          if (e !== "R") marcas[leg].horaRetiro = "";
-          div.querySelectorAll(".estados button").forEach(x => x.classList.toggle("sel", x === b));
-          const verHora = e === "R";
-          extra.querySelector("[data-hora]").hidden = !verHora;
-          extra.querySelector("[data-hora]").value = marcas[leg].horaRetiro;
-          extra.querySelector("label").hidden = !verHora;
-          if (verHora || marcas[leg].obs){
-            extra.classList.remove("oculto");
-            div.querySelector("[data-obs]").style.display = "none";
-          }
-          $("resumen").innerHTML = resumenHtml();
-          guardarBorrador();
-        };
-      });
-
-      div.querySelector("[data-obs]").onclick = ev => {
-        ev.target.style.display = "none";
-        extra.classList.remove("oculto");
-        extra.querySelector("[data-o]").focus();
       };
-
-      extra.querySelector("[data-hora]").oninput = ev => { marcas[leg].horaRetiro = ev.target.value; guardarBorrador(); };
-      extra.querySelector("[data-o]").oninput = ev => { marcas[leg].obs = ev.target.value; guardarBorrador(); };
     });
-
-    pie(`<button class="btn btn-ok" type="button" id="btnGuardarAs">💾 Guardar asistencia</button>`);
-    $("btnGuardarAs").onclick = guardarAsistencia;
   }
 
-  function armar(){
-    const curso = $("fCurso").value;
-    return {
-      fecha:      $("fFecha").value,
-      ciclo:      String($("fFecha").value || hoyISO()).slice(0, 4),
-      curso:      curso,
-      asignatura: $("fAsig").value,
-      modo:       "guardar",
-      estudiantes: alumnos().map(a => ({
-        legajo:     a.legajo,
-        estudiante: a.nombre,
-        estado:     (marcas[a.legajo] || {}).estado || "P",
-        horaRetiro: (marcas[a.legajo] || {}).estado === "R" ? ((marcas[a.legajo] || {}).horaRetiro || "") : "",
-        obs:        ((marcas[a.legajo] || {}).obs || "").trim()
-      }))
+  var tSync = null;
+  function sincronizar(silencioso) {
+    if (!C.sesion()) return Promise.resolve();
+    return C.sincronizar().then(function (r) {
+      contarCola();
+      if (r.sesion) { pedirReingreso(); return; }
+      if (!silencioso || r.enviados || r.errores) {
+        if (r.enviados && !r.errores) toast(r.enviados === 1 ? "Se envió 1 cambio pendiente." : "Se enviaron " + r.enviados + " cambios pendientes.", "ok");
+        else if (r.errores) toast(r.errores + (r.errores === 1 ? " cambio no se pudo enviar." : " cambios no se pudieron enviar.") + " Revisalos en «Cambios pendientes».", "err");
+        else if (!silencioso) toast(r.pendientes ? "Sin conexión: quedan " + r.pendientes + " cambios por enviar." : "Todo está sincronizado.", r.pendientes ? "" : "ok");
+      }
+    });
+  }
+
+  /* ---------------- menú de módulos ---------------- */
+  function modulosPermitidos(s) {
+    if (Array.isArray(s.modulos) && s.modulos.length) {
+      return MODULOS.filter(function (m) { return s.modulos.indexOf(m.id) >= 0; });
+    }
+    var roles = [s.rol].concat(s.roles || []).map(normRol);
+    var admin = roles.indexOf("administrador") >= 0;
+    return MODULOS.filter(function (m) {
+      return admin || m.roles.some(function (r) { return roles.indexOf(r) >= 0; });
+    });
+  }
+
+  function pintarInicio() {
+    var s = C.sesion();
+    var rol = String(s.rol || "");
+    $("cabUsuario").textContent = s.usuario + (rol ? " · " + rol.charAt(0).toUpperCase() + rol.slice(1) : "");
+    var mods = modulosPermitidos(s);
+    var grupos = {};
+    var orden = [];
+    mods.forEach(function (m) {
+      if (!grupos[m.grupo]) { grupos[m.grupo] = []; orden.push(m.grupo); }
+      grupos[m.grupo].push(m);
+    });
+    var html = "";
+    if (!mods.length) html = '<div class="vacio">Tu usuario no tiene módulos habilitados en la app.</div>';
+    orden.forEach(function (g) {
+      html += '<div class="grupo"><h2>' + esc(g) + '</h2><div class="tarjetas">';
+      grupos[g].forEach(function (m) {
+        html += '<button class="card" data-mod="' + esc(m.id) + '">' +
+          '<span class="ico">' + svg(m.icono) + "</span>" +
+          "<span><b>" + esc(m.titulo) + "</b><small>" + esc(m.sub) + "</small></span></button>";
+      });
+      html += "</div></div>";
+    });
+    $("grupos").innerHTML = html;
+    $("grupos").onclick = function (ev) {
+      var c = ev.target.closest(".card[data-mod]");
+      if (c) abrirModulo(c.getAttribute("data-mod"));
     };
+    mostrar("vInicio");
+    pintarEstado();
+    contarCola();
   }
 
-  function guardarBorrador(){
-    if (item) return;
-    guardar(K.borrador + "asistencia", armar());
+  function abrirModulo(id) {
+    var m = MODULOS.find(function (x) { return x.id === id; });
+    if (!m) return;
+    moduloActual = m;
+    $("modTitulo").textContent = m.titulo;
+    $("modSub").textContent = m.sub;
+    $("modFrame").src = "modulos/" + m.archivo + "?v=" + encodeURIComponent(self.SIGED_APP_CONFIG.VERSION);
+    mostrar("vModulo");
+    pintarEstado();
+    try { history.pushState({ m: id }, "", "#" + id); } catch (e) {}
   }
 
-  function guardarAsistencia(){
-
-    const p = armar();
-
-    if (!p.fecha){ toast("Elegí la fecha.", "err"); return; }
-    if (p.fecha > hoyISO()){ toast("La fecha no puede ser posterior a hoy.", "err"); return; }
-    if (!p.curso || !p.asignatura){ toast("Elegí curso y asignatura.", "err"); return; }
-    if (!p.estudiantes.length){ toast("No hay estudiantes en este curso.", "err"); return; }
-
-    const sinHora = p.estudiantes.filter(e => e.estado === "R" && !e.horaRetiro);
-    if (sinHora.length){ toast("Falta la hora de retiro de " + sinHora[0].estudiante + ".", "err"); return; }
-
-    const it = guardarEnCola("asistencia", claveAsistencia(), p, item ? item.id : null);
-    if (!it) return;
-
-    borrar(K.borrador + "asistencia");
-
-    toast(enLinea()
-      ? "Asistencia guardada. Enviando a SIGED…"
-      : "Asistencia guardada en el dispositivo.\nSe enviará cuando haya internet.", "ok");
-
-    location.replace("#/inicio");
-    sincronizar({ silencioso:true });
+  function volverInicio() {
+    moduloActual = null;
+    $("modFrame").src = "about:blank";
+    pintarInicio();
+    try { if (location.hash) history.replaceState(null, "", location.pathname); } catch (e) {}
   }
 
-  if (!item && base.curso) cargarExistente();
-  dibujarLista();
-}
-
-/* ----------------------------------------------------------------
-   PANTALLA: LIBRO DE TEMAS
----------------------------------------------------------------- */
-
-function vistaLibro(item){
-
-  const d = datos();
-  if (!d){ irA("inicio"); return; }
-
-  const borrador = !item ? leer(K.borrador + "libro", null) : null;
-  const base = (item && item.datos) || borrador || {};
-  const caracteres = d.caracteres || ["Teórica","Práctica","Teórico-Práctica","Evaluación"];
-
-  encabezado(item ? "Editar clase" : "Libro de Temas", true);
-
-  $("app").innerHTML = `
-    ${borrador && !item ? `<div class="aviso info">Se recuperó la clase que estabas cargando.
-      <button class="link" type="button" id="descartar">Descartar</button></div>` : ""}
-
-    ${item && item.estado === "error" ? `<div class="aviso err">${esc(item.msg)}</div>` : ""}
-
-    <div class="card">
-      <div class="grid2">
-        <div class="campo">
-          <label for="fCurso">Curso</label>
-          <select id="fCurso"></select>
-        </div>
-        <div class="campo">
-          <label for="fAsig">Asignatura</label>
-          <select id="fAsig"></select>
-        </div>
-        <div class="campo">
-          <label for="fFecha">Fecha</label>
-          <input id="fFecha" type="date" max="${hoyISO()}" value="${esc(base.fecha || hoyISO())}">
-        </div>
-        <div class="campo">
-          <label for="fCar">Carácter de la clase</label>
-          <select id="fCar">${caracteres.map(c =>
-            `<option ${c === (base.caracter || caracteres[0]) ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>
-        </div>
-      </div>
-      <div class="campo">
-        <label for="fUnidad">Unidad N°</label>
-        <input id="fUnidad" type="text" maxlength="100" value="${esc(base.unidad || "")}">
-      </div>
-      <div class="campo">
-        <label for="fCont">Contenidos (expresados como saberes)</label>
-        <textarea id="fCont" maxlength="3000">${esc(base.contenidos || "")}</textarea>
-        <div class="contador" data-de="fCont"></div>
-      </div>
-      <div class="campo">
-        <label for="fAct">Actividades que se desarrollan</label>
-        <textarea id="fAct" maxlength="3000">${esc(base.actividades || "")}</textarea>
-        <div class="contador" data-de="fAct"></div>
-      </div>
-      <div class="campo" style="margin-bottom:0">
-        <label for="fObs">Observaciones</label>
-        <textarea id="fObs" maxlength="3000">${esc(base.obs || "")}</textarea>
-        <div class="contador" data-de="fObs"></div>
-      </div>
-      <p class="muted chico" style="margin-top:10px">El N° de clase lo asigna SIGED al enviarse.</p>
-    </div>`;
-
-  if ($("descartar")) $("descartar").onclick = () => {
-    borrar(K.borrador + "libro");
-    render();
-  };
-
-  conectarCursoAsignatura(d.asignacionesLT || d.asignaciones || [], base.curso || "", base.asignatura || "", guardarBorrador);
-
-  const contadores = () => document.querySelectorAll(".contador").forEach(c => {
-    c.textContent = $(c.getAttribute("data-de")).value.length + " / 3000";
+  window.addEventListener("popstate", function () {
+    if (moduloActual) volverInicio();
   });
 
-  ["fFecha","fCar","fUnidad","fCont","fAct","fObs"].forEach(id => {
-    $(id).addEventListener("input", () => { contadores(); guardarBorrador(); });
-    $(id).addEventListener("change", guardarBorrador);
-  });
-
-  contadores();
-
-  pie(`<button class="btn btn-ok" type="button" id="btnGuardarLt">💾 Guardar clase</button>`);
-  $("btnGuardarLt").onclick = guardarClase;
-
-  function armar(){
-    return {
-      fecha:       $("fFecha").value,
-      ciclo:       String($("fFecha").value || hoyISO()).slice(0, 4),
-      curso:       $("fCurso").value,
-      asignatura:  $("fAsig").value,
-      unidad:      $("fUnidad").value.trim(),
-      caracter:    $("fCar").value,
-      contenidos:  $("fCont").value.trim(),
-      actividades: $("fAct").value.trim(),
-      obs:         $("fObs").value.trim()
-    };
+  /* ---------------- ingreso ---------------- */
+  function pintarLogin(mensaje) {
+    var s = C.sesion();
+    var ultimo = null;
+    try { ultimo = JSON.parse(localStorage.getItem("sigedApp.ultimo") || "null"); } catch (e) {}
+    if (ultimo && ultimo.usuario && !$("lgUsuario").value) $("lgUsuario").value = ultimo.usuario;
+    var off = $("lgOffline");
+    if (ultimo && ultimo.token) {
+      off.hidden = false;
+      off.textContent = "Seguir sin conexión como " + ultimo.usuario;
+    } else off.hidden = true;
+    var av = $("loginAviso");
+    if (mensaje) { av.textContent = mensaje; av.hidden = false; } else av.hidden = true;
+    $("loginMsg").textContent = "";
+    $("loginMsg").className = "msg";
+    mostrar("vLogin");
+    if (!s) setTimeout(function () { ($("lgUsuario").value ? $("lgClave") : $("lgUsuario")).focus(); }, 50);
   }
 
-  function guardarBorrador(){
-    if (item) return;
-    guardar(K.borrador + "libro", armar());
-  }
-
-  function guardarClase(){
-
-    const p = armar();
-
-    const error =
-      !p.fecha      ? "Elegí la fecha." :
-      p.fecha > hoyISO() ? "La fecha no puede ser posterior a hoy." :
-      !p.curso      ? "Elegí el curso." :
-      !p.asignatura ? "Elegí la asignatura." :
-      !p.contenidos ? "Ingresá los contenidos." : "";
-
-    if (error){ toast(error, "err"); return; }
-
-    const clave = [p.fecha, p.curso, p.asignatura].join("|");
-    const s = sesion();
-
-    if (!item){
-      const otra = cola().find(x => x.tipo === "libroTemas" && x.clave === clave && x.usuario === s.usuario);
-      if (otra && otra.estado === "enviado"){
-        toast("Esa clase ya se envió a SIGED. Para corregirla usá SIGED completo.", "err");
+  function ingresar(ev) {
+    ev.preventDefault();
+    var u = $("lgUsuario").value.trim(), c = $("lgClave").value;
+    var msg = $("loginMsg");
+    if (!u || !c) { msg.className = "msg err"; msg.textContent = "Completá usuario y contraseña."; return; }
+    if (!C.apiUrl()) { configurar(true); return; }
+    var b = $("lgEntrar");
+    b.disabled = true; b.textContent = "Ingresando…";
+    msg.className = "msg"; msg.textContent = "";
+    C.post({ accion: "login", usuario: u, clave: c }).then(function (r) {
+      b.disabled = false; b.textContent = "Ingresar";
+      if (!r || !r.ok) { msg.className = "msg err"; msg.textContent = (r && r.msg) || "No se pudo ingresar."; return; }
+      if (r.forzarCambio) {
+        msg.className = "msg err";
+        msg.textContent = "Tenés que cambiar la contraseña. Ingresá primero a la plataforma web de SIGED, cambiala y después volvé a la app.";
         return;
       }
-      if (otra && !confirm("Ya hay una clase sin enviar de ese día, curso y asignatura. ¿Reemplazarla?")) return;
+      var s = { token: r.token, usuario: r.usuario, rol: r.rol, roles: r.roles || [], modulos: r.modulos || [], ts: Date.now() };
+      C.setSesion(s);
+      try { localStorage.setItem("sigedApp.ultimo", JSON.stringify(s)); } catch (e) {}
+      $("lgClave").value = "";
+      setEnLinea(true);
+      pintarInicio();
+      sincronizar(true);
+    }, function (e) {
+      b.disabled = false; b.textContent = "Ingresar";
+      msg.className = "msg err";
+      msg.textContent = e && e.esRed
+        ? "No hay conexión con el servidor. Para ingresar por primera vez necesitás internet."
+        : (e && e.message) || "No se pudo ingresar.";
+    });
+  }
+
+  function seguirSinConexion() {
+    var u = null;
+    try { u = JSON.parse(localStorage.getItem("sigedApp.ultimo") || "null"); } catch (e) {}
+    if (!u) return;
+    C.setSesion(u);
+    pintarInicio();
+    toast("Trabajando con los datos guardados en este equipo.");
+  }
+
+  var pidiendo = false;
+  function pedirReingreso() {
+    if (pidiendo) return;
+    pidiendo = true;
+    var s = C.sesion() || {};
+    modal("Tu sesión venció",
+      '<p style="margin-top:0">Por seguridad, la sesión dura unas horas. Ingresá tu contraseña para seguir y enviar los cambios pendientes. Lo que cargaste no se pierde.</p>' +
+      "<label>Usuario</label><input id=\"rlUsuario\" value=\"" + esc(s.usuario || "") + "\" readonly>" +
+      '<label for="rlClave">Contraseña</label><input id="rlClave" type="password" autocomplete="current-password">' +
+      '<div id="rlMsg" class="msg"></div>',
+      [{ texto: "Más tarde", accion: function () { pidiendo = false; cerrarModal(); } },
+       { texto: "Ingresar", clase: "btn-prim", accion: reingresar }]);
+    setTimeout(function () { var c = $("rlClave"); if (c) { c.focus(); c.onkeydown = function (e) { if (e.key === "Enter") reingresar(); }; } }, 50);
+  }
+  function reingresar() {
+    var s = C.sesion() || {};
+    var clave = $("rlClave").value;
+    if (!clave) return;
+    C.post({ accion: "login", usuario: s.usuario, clave: clave }).then(function (r) {
+      if (!r || !r.ok) { $("rlMsg").className = "msg err"; $("rlMsg").textContent = (r && r.msg) || "No se pudo ingresar."; return; }
+      var n = { token: r.token, usuario: r.usuario, rol: r.rol, roles: r.roles || [], modulos: r.modulos || [], ts: Date.now() };
+      C.setSesion(n);
+      try { localStorage.setItem("sigedApp.ultimo", JSON.stringify(n)); } catch (e) {}
+      pidiendo = false;
+      cerrarModal();
+      toast("Sesión renovada.", "ok");
+      if (moduloActual) abrirModulo(moduloActual.id); else pintarInicio();
+      sincronizar(false);
+    }, function () {
+      $("rlMsg").className = "msg err"; $("rlMsg").textContent = "Sin conexión. Probá de nuevo cuando vuelva internet.";
+    });
+  }
+
+  function cerrarSesion() {
+    var s = C.sesion();
+    SIGEDDB.colaListar().then(function (l) {
+      var n = l.filter(function (x) { return s && x.usuario === s.usuario; }).length;
+      if (n && !confirm("Tenés " + n + " cambios sin enviar. Quedan guardados en este equipo y se envían la próxima vez que ingreses. ¿Cerrar sesión igual?")) return;
+      if (s && s.token && enLinea) C.post({ accion: "salir", token: s.token }).catch(function () {});
+      C.setSesion(null);
+      try {
+        var u = JSON.parse(localStorage.getItem("sigedApp.ultimo") || "null");
+        if (u) { delete u.token; localStorage.setItem("sigedApp.ultimo", JSON.stringify(u)); }
+      } catch (e) {}
+      moduloActual = null;
+      $("modFrame").src = "about:blank";
+      pintarLogin();
+    });
+  }
+
+  /* ---------------- configuración ---------------- */
+  function configurar(desdeLogin) {
+    modal("Configuración",
+      "<label for=\"cfUrl\">Dirección del servidor SIGED (URL /exec)</label>" +
+      '<input id="cfUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" value="' + esc(C.apiUrl()) + '">' +
+      '<p style="color:var(--txt2);font-size:13px">La da quien administra SIGED. Se guarda en este equipo.</p>' +
+      '<div id="cfMsg" class="msg"></div>' +
+      '<p style="color:var(--txt2);font-size:12.5px;margin-bottom:0">Versión ' + esc(self.SIGED_APP_CONFIG.VERSION) + "</p>",
+      [{ texto: "Cancelar" },
+       { texto: "Probar conexión", accion: function () {
+          C.setApiUrl($("cfUrl").value);
+          $("cfMsg").className = "msg"; $("cfMsg").textContent = "Probando…";
+          C.post({ accion: "ping" }).then(function (r) {
+            $("cfMsg").className = "msg " + (r && r.ok ? "ok" : "err");
+            $("cfMsg").textContent = r && r.ok ? "Conexión correcta con " + (r.sistema || "SIGED") + "." : (r && r.msg) || "El servidor no respondió como se esperaba.";
+          }, function (e) { $("cfMsg").className = "msg err"; $("cfMsg").textContent = (e && e.message) || "No se pudo conectar."; });
+        } },
+       { texto: "Guardar", clase: "btn-prim", accion: function () { C.setApiUrl($("cfUrl").value); cerrarModal(); toast("Configuración guardada.", "ok"); } }]);
+    if (desdeLogin) {
+      $("cfMsg").className = "msg err";
+      $("cfMsg").textContent = "Antes de ingresar, cargá la dirección del servidor.";
+    }
+  }
+
+  /* ---------------- instalación ---------------- */
+  var esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var instalada = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+
+  function pintarInstalar() {
+    var puede = !instalada && (instalar || esIOS);
+    $("lgInstalar").hidden = !puede;
+    $("mnInstalar").hidden = !puede;
+    var visto = false;
+    try { visto = localStorage.getItem("sigedApp.avisoInstalar") === "1"; } catch (e) {}
+    $("avisoInstalar").hidden = !puede || visto;
+  }
+  function instalarApp() {
+    try { localStorage.setItem("sigedApp.avisoInstalar", "1"); } catch (e) {}
+    if (instalar) {
+      instalar.prompt();
+      instalar.userChoice.finally(function () { instalar = null; pintarInstalar(); });
+      return;
+    }
+    modal("Instalar SIGED en este equipo",
+      esIOS
+        ? '<ol class="pasos"><li>Abrí esta página en <b>Safari</b>.</li><li>Tocá el botón <b>Compartir</b> (cuadrado con flecha).</li><li>Elegí <b>Agregar a pantalla de inicio</b> y después <b>Agregar</b>.</li></ol>'
+        : '<ol class="pasos"><li>Abrí esta página en <b>Chrome</b> o <b>Edge</b>.</li><li>En la barra de direcciones tocá el ícono <b>Instalar</b> (o el menú ⋮ → <b>Instalar SIGED</b> / <b>Agregar a pantalla principal</b>).</li></ol>',
+      [{ texto: "Entendido", clase: "btn-prim" }]);
+    pintarInstalar();
+  }
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); instalar = e; pintarInstalar(); });
+  window.addEventListener("appinstalled", function () { instalada = true; instalar = null; pintarInstalar(); toast("SIGED quedó instalado en este equipo.", "ok"); });
+
+  /* ---------------- mensajes de los módulos ---------------- */
+  window.addEventListener("message", function (ev) {
+    var m = ev.data;
+    if (!m || !m.sigedApp) return;
+    if (m.tipo === "cola") contarCola();
+    else if (m.tipo === "offline") setEnLinea(false);
+    else if (m.tipo === "enlinea") setEnLinea(true);
+    else if (m.tipo === "sesion") pedirReingreso();
+    else if (m.tipo === "cerrarModulo") volverInicio();
+  });
+
+  /* ---------------- arranque ---------------- */
+  function verificarSesion() {
+    var s = C.sesion();
+    if (!s || !navigator.onLine || !C.apiUrl()) return;
+    C.post({ accion: "sesion", token: s.token }).then(function (r) {
+      setEnLinea(true);
+      if (r && r.ok) {
+        if (Array.isArray(r.modulos)) {
+          s.modulos = r.modulos; C.setSesion(s);
+          if (!moduloActual) pintarInicio();
+        }
+        sincronizar(true);
+      } else pedirReingreso();
+    }, function (e) { if (e && e.esRed) setEnLinea(false); });
+  }
+
+  function iniciar() {
+    // Enlace preconfigurado: index.html?api=URL_DEL_SERVIDOR
+    try {
+      var api = new URLSearchParams(location.search).get("api");
+      if (api && /^https:\/\/script\.google\.com\//.test(api)) {
+        C.setApiUrl(api);
+        history.replaceState(null, "", location.pathname);
+      }
+    } catch (e) {}
+    pintarIconos();
+    $("lgOjo").innerHTML = svg("ojo");
+    $("lgOjo").onclick = function () {
+      var i = $("lgClave"), ver = i.type === "password";
+      i.type = ver ? "text" : "password";
+      this.innerHTML = svg(ver ? "ojoNo" : "ojo");
+    };
+    try {
+      var t = new Date().toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+      $("hoy").textContent = t.charAt(0).toUpperCase() + t.slice(1);
+    } catch (e) {}
+
+    $("formLogin").addEventListener("submit", ingresar);
+    $("lgOffline").onclick = seguirSinConexion;
+    $("lgConfig").onclick = function () { configurar(false); };
+    $("lgInstalar").onclick = instalarApp;
+    $("btnInstalarInicio").onclick = instalarApp;
+    $("btnVolver").onclick = volverInicio;
+    $("btnCola").onclick = verCola;
+    $("mdCerrar").onclick = function () { pidiendo = false; cerrarModal(); };
+    $("btnMenu").onclick = function (e) { e.stopPropagation(); $("menuFlot").hidden = !$("menuFlot").hidden; };
+    document.addEventListener("click", function (e) { if (!e.target.closest("#menuFlot")) $("menuFlot").hidden = true; });
+    $("menuFlot").onclick = function (e) {
+      var b = e.target.closest("button[data-acc]");
+      if (!b) return;
+      $("menuFlot").hidden = true;
+      var a = b.getAttribute("data-acc");
+      if (a === "sync") sincronizar(false);
+      else if (a === "cola") verCola();
+      else if (a === "config") configurar(false);
+      else if (a === "instalar") instalarApp();
+      else if (a === "salir") cerrarSesion();
+    };
+
+    window.addEventListener("online", function () { setEnLinea(true); verificarSesion(); });
+    window.addEventListener("offline", function () { setEnLinea(false); });
+    clearInterval(tSync);
+    tSync = setInterval(function () { if (navigator.onLine) sincronizar(true); }, 120000);
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(function (e) { console.warn("SW", e); });
     }
 
-    const it = guardarEnCola("libroTemas", clave, p, item ? item.id : null);
-    if (!it) return;
-
-    borrar(K.borrador + "libro");
-
-    toast(enLinea()
-      ? "Clase guardada. Enviando a SIGED…"
-      : "Clase guardada en el dispositivo.\nSe enviará cuando haya internet.", "ok");
-
-    location.replace("#/inicio");
-    sincronizar({ silencioso:true });
+    pintarInstalar();
+    if (C.sesion()) {
+      pintarInicio();
+      var h = (location.hash || "").slice(1);
+      if (h && MODULOS.some(function (m) { return m.id === h; })) abrirModulo(h);
+      verificarSesion();
+    } else {
+      pintarLogin();
+    }
   }
-}
 
-/* ----------------------------------------------------------------
-   PANTALLA: PENDIENTES
----------------------------------------------------------------- */
-
-function vistaPendientes(){
-
-  const s = sesion();
-  const lista = cola()
-    .filter(x => x.usuario === s.usuario)
-    .sort((a, b) => String(b.actualizado).localeCompare(String(a.actualizado)));
-
-  const grupo = (titulo, items, acciones) => !items.length ? "" : `
-    <div class="sec-tit">${titulo} (${items.length})</div>
-    ${items.map(x => `
-      <div class="item" data-id="${esc(x.id)}">
-        <div class="tit">${x.tipo === "asistencia" ? "✅ Asistencia" : "📘 Libro de Temas"} ·
-          ${esc(x.datos.curso)} · ${esc(x.datos.asignatura)}</div>
-        <div class="det">Clase del ${esc(fechaAR(x.datos.fecha))} · cargado ${esc(fechaHoraAR(x.actualizado))}
-          ${x.tipo === "asistencia" ? " · " + x.datos.estudiantes.length + " estudiantes" : ""}</div>
-        ${x.msg ? `<div class="msg ${x.estado === "error" ? "err" : "ok"}">${esc(x.msg)}</div>` : ""}
-        <div class="acc">${acciones}</div>
-      </div>`).join("")}`;
-
-  const pend = lista.filter(x => x.estado === "pendiente");
-  const err  = lista.filter(x => x.estado === "error");
-  const env  = lista.filter(x => x.estado === "enviado");
-
-  encabezado("Pendientes de envío", true);
-
-  $("app").innerHTML = (!lista.length
-      ? `<div class="card centro muted">No hay registros cargados en este dispositivo.</div>`
-      : "") +
-    grupo("⚠ Con error", err,
-      `<button class="btn btn-sec btn-chico" data-acc="editar" type="button">Corregir</button>
-       <button class="btn btn-sec btn-chico" data-acc="reintentar" type="button">Reintentar</button>
-       <button class="btn btn-peligro btn-chico" data-acc="eliminar" type="button">Eliminar</button>`) +
-    grupo("⏳ Esperando envío", pend,
-      `<button class="btn btn-sec btn-chico" data-acc="editar" type="button">Editar</button>
-       <button class="btn btn-peligro btn-chico" data-acc="eliminar" type="button">Eliminar</button>`) +
-    grupo("✔ Enviados (últimos 30 días)", env, "");
-
-  pie((pend.length || err.length)
-    ? `<button class="btn btn-ok" type="button" id="btnEnviar">📤 Enviar ahora (${pend.length + err.length})</button>`
-    : "");
-
-  if ($("btnEnviar")) $("btnEnviar").onclick = () => {
-    if (!sesion().token) irA("login", "Para enviar lo cargado, ingresá de nuevo.");
-    else sincronizar({ conErrores:true });
-  };
-
-  $("app").querySelectorAll("[data-acc]").forEach(b => {
-    b.onclick = () => {
-      const id = b.closest(".item").getAttribute("data-id");
-      const acc = b.getAttribute("data-acc");
-      const todos = cola();
-      const it = todos.find(x => x.id === id);
-      if (!it) return;
-
-      if (acc === "editar"){
-        location.hash = "#/editar/" + id;
-      }else if (acc === "reintentar"){
-        it.estado = "pendiente"; it.msg = "";
-        guardar(K.cola, todos);
-        sincronizar({});
-      }else if (acc === "eliminar"){
-        if (!confirm("¿Eliminar este registro? No se enviará a SIGED.")) return;
-        guardar(K.cola, todos.filter(x => x.id !== id));
-        actualizarIndicadores();
-        render();
-      }
-    };
-  });
-}
-
-/* ----------------------------------------------------------------
-   ESTADO DE CONEXIÓN Y ENVÍO AUTOMÁTICO
----------------------------------------------------------------- */
-
-function actualizarIndicadores(){
-  const el = $("estadoRed");
-  const c = sesion() ? contarCola() : { pendientes:0 };
-  if (SINCRONIZANDO){
-    el.className = "estado-red";
-    el.textContent = "Enviando…";
-  }else if (enLinea()){
-    el.className = "estado-red";
-    el.textContent = c.pendientes ? "En línea · " + c.pendientes + " por enviar" : "En línea";
-  }else{
-    el.className = "estado-red off";
-    el.textContent = c.pendientes ? "Sin conexión · " + c.pendientes : "Sin conexión";
-  }
-}
-
-function envioAutomatico(){
-  const s = sesion();
-  if (s && s.token && enLinea() && contarCola().pendientes) sincronizar({ silencioso:true });
-}
-
-window.addEventListener("online", () => {
-  actualizarIndicadores();
-  toast("Volvió la conexión.");
-  envioAutomatico();
-  if (["inicio", "login"].indexOf(rutaActual()) >= 0) render();
-});
-
-window.addEventListener("offline", () => {
-  actualizarIndicadores();
-  toast("Sin conexión. Podés seguir cargando: se guarda en el dispositivo.");
-  if (["inicio", "login"].indexOf(rutaActual()) >= 0) render();
-});
-
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") envioAutomatico();
-});
-
-setInterval(envioAutomatico, 3 * 60 * 1000);
-
-/* ----------------------------------------------------------------
-   INSTALACIÓN Y ACTUALIZACIONES (service worker)
----------------------------------------------------------------- */
-
-if ("serviceWorker" in navigator && location.protocol !== "file:"){
-
-  navigator.serviceWorker.register("sw.js").then(reg => {
-
-    reg.addEventListener("updatefound", () => {
-      const nuevo = reg.installing;
-      if (!nuevo) return;
-      nuevo.addEventListener("statechange", () => {
-        if (nuevo.state === "installed" && navigator.serviceWorker.controller){
-          toast("Hay una versión nueva. Se aplica al volver a abrir la app.");
-          nuevo.postMessage("actualizar");
-        }
-      });
-    });
-
-  }).catch(e => console.warn("Service worker:", e));
-}
-
-// Pedir que el navegador no borre los datos guardados
-try{
-  if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
-}catch(e){}
-
-/* ----------------------------------------------------------------
-   INICIO
----------------------------------------------------------------- */
-
-limpiarEnviadosViejos();
-actualizarIndicadores();
-render();
-setTimeout(envioAutomatico, 1500);
-
+  iniciar();
 })();
