@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SIGED® App · Escuela Provincial N° 7733</title>
+<meta http-equiv="refresh" content="3;url=web/">
+<style>
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f2f5f8;
+    font-family:Lato,Arial,sans-serif;color:#15374b;text-align:center;padding:20px}
+  .c{background:#fff;border:1px solid #dbe3ea;border-radius:12px;padding:26px 28px;max-width:420px;box-shadow:0 4px 14px rgba(16,40,58,.08)}
+  img{width:90px;height:90px}
+  a{color:#1E4A63;font-weight:700}
+</style>
+</head>
+<body>
+<div class="c">
+  <img src="web/img/escudo-256.png" alt="Escudo">
+  <h2>Abriendo SIGED® App…</h2>
+  <p>Si no se abre sola, entrá a <a href="web/">la app</a>.</p>
+</div>
+<script>
+(async function () {
+  try {
+    if ("serviceWorker" in navigator) {
+      var regs = await navigator.serviceWorker.getRegistrations();
+      for (var r of regs) {
+        // sólo la registración vieja (la de la raíz); la de /web/ queda
+        if (!/\/web\/$/.test(r.scope)) await r.unregister();
+      }
+    }
+    if (window.caches) {
+      var ks = await caches.keys();
+      await Promise.all(ks.filter(function (k) { return k.indexOf("siged-offline") === 0; })
+        .map(function (k) { return caches.delete(k); }));
+    }
+  } catch (e) {}
+  location.replace("web/");
+})();
+</script>
+</body>
+</html>
