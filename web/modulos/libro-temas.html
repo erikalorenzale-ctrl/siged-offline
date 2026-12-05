@@ -1,0 +1,1728 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script src="../js/config.js"></script><script src="../js/db.js"></script><script src="../js/core.js"></script><script src="../js/shim.js"></script><script>SIGEDApp.modulo("libroTemas");</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>SIGED 7733 | Libro de Temas</title>
+
+<style>
+/*==========================================================
+ SIGED 7733 · LIBRO DE TEMAS
+ Todo el CSS está limitado a #ltRoot para no afectar
+ al resto de SIGED cuando el módulo se abre dentro del panel.
+==========================================================*/
+
+#ltRoot{
+  --c1:#1E4A63;
+  --c2:#009CD9;
+  --ok:#0A7D4F;
+  --warn:#D18A00;
+  --err:#B71C1C;
+  --bg:#F4FAFA;
+  --card:#FFFFFF;
+  --line:#CFE6EA;
+  --lineSoft:#EEF6F6;
+  --text:#103F3F;
+  --textSoft:#5F6B73;
+  --shadow:0 10px 28px rgba(0,0,0,.12);
+  --transition:.18s ease;
+
+  color:var(--text);
+  font-family:Arial,Helvetica,sans-serif;
+  font-size:14px;
+  line-height:1.35;
+}
+
+#ltRoot *,
+#ltRoot *::before,
+#ltRoot *::after{ box-sizing:border-box; }
+
+#ltRoot .libro-wrapper{
+  width:100%;
+  max-width:1150px;
+  margin:auto;
+  padding:24px;
+}
+
+#ltRoot .libro-title{
+  font-size:28px;
+  font-weight:700;
+  color:var(--c1);
+  margin:0 0 6px;
+}
+
+#ltRoot .libro-sub{
+  color:var(--textSoft);
+  margin:0 0 22px;
+}
+
+#ltRoot .card{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:18px;
+  box-shadow:var(--shadow);
+  padding:20px;
+}
+
+#ltRoot .linea-campos{
+  display:flex;
+  gap:18px;
+  flex-wrap:wrap;
+}
+
+#ltRoot .linea-campos .form-field{ flex:1 1 220px; }
+
+#ltRoot .form-field{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+
+#ltRoot .form-field.full{ width:100%; }
+
+#ltRoot .form-field label{
+  font-size:13px;
+  font-weight:700;
+  color:var(--c1);
+}
+
+#ltRoot .form-field input,
+#ltRoot .form-field select,
+#ltRoot .form-field textarea{
+  width:100%;
+  margin:0;
+  border-radius:12px;
+  border:1px solid var(--line);
+  background:#FFF;
+  color:var(--text);
+  padding:11px 14px;
+  font-size:14px;
+  font-family:inherit;
+  outline:none;
+  transition:border-color var(--transition), box-shadow var(--transition);
+}
+
+#ltRoot .form-field textarea{
+  resize:vertical;
+  min-height:95px;
+}
+
+#ltRoot .form-field input:focus,
+#ltRoot .form-field select:focus,
+#ltRoot .form-field textarea:focus{
+  border-color:var(--c2);
+  box-shadow:0 0 0 3px rgba(0,156,217,.12);
+}
+
+#ltRoot .form-field input[disabled],
+#ltRoot .form-field input[readonly],
+#ltRoot .form-field select[disabled],
+#ltRoot .form-field textarea[disabled]{
+  background:#F7F9F9;
+  color:#7A8A8A;
+  cursor:not-allowed;
+}
+
+#ltRoot .lt-counter{
+  align-self:flex-end;
+  font-size:12px;
+  color:var(--textSoft);
+}
+
+#ltRoot .lt-counter.lleno{ color:var(--err); font-weight:700; }
+
+#ltRoot .mt-16{ margin-top:16px; }
+
+/* Botones */
+
+#ltRoot .actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:14px;
+  margin-top:24px;
+}
+
+#ltRoot .btn{
+  appearance:none;
+  border:none;
+  cursor:pointer;
+  padding:12px 22px;
+  border-radius:14px;
+  font-size:14px;
+  font-weight:700;
+  font-family:inherit;
+  transition:transform .10s ease, opacity .15s ease, background .15s ease;
+}
+
+#ltRoot .btn:hover{ transform:translateY(-1px); }
+
+#ltRoot .btn:disabled{
+  opacity:.6;
+  cursor:not-allowed;
+  transform:none;
+}
+
+#ltRoot .btn-primary{ background:var(--c1); color:#FFF; }
+#ltRoot .btn-primary:hover{ background:#16394D; }
+#ltRoot .btn-secondary{ background:#E8ECEF; color:#333; }
+#ltRoot .btn-secondary:hover{ background:#DDE3E6; }
+#ltRoot .btn-sm{ padding:7px 10px; border-radius:10px; font-size:13px; }
+
+/* Aviso modo edición */
+
+#ltRoot .lt-edit-badge{
+  display:none;
+  margin-bottom:18px;
+  padding:12px;
+  border-radius:12px;
+  border:1px solid #B9DFF0;
+  background:#EEF8FD;
+  color:var(--c1);
+}
+
+/* Listado */
+
+#ltRoot #ltListado{ margin-top:26px; }
+
+#ltRoot .lt-listado-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:16px;
+  flex-wrap:wrap;
+  margin-bottom:10px;
+}
+
+#ltRoot .lt-listado-title{
+  font-size:17px;
+  font-weight:700;
+  color:var(--c1);
+}
+
+#ltRoot #ltListadoInfo{
+  margin-bottom:10px;
+  color:var(--textSoft);
+  font-size:13px;
+}
+
+#ltRoot .lt-scroll-top{
+  overflow-x:auto;
+  overflow-y:hidden;
+  height:14px;
+  margin-bottom:4px;
+}
+
+#ltRoot #ltScrollTopInner{ height:1px; }
+
+#ltRoot .lt-scroll-wrapper{
+  width:100%;
+  overflow:auto;
+  max-height:70vh;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:#FFF;
+}
+
+#ltRoot #ltTablaClases{
+  min-width:1400px;
+  width:100%;
+  border-collapse:collapse;
+}
+
+#ltRoot #ltTablaClases thead th{
+  position:sticky;
+  top:0;
+  z-index:5;
+  background:#F3FAFC;
+  color:var(--c1);
+  text-align:left;
+  padding:11px;
+  font-size:13px;
+  border-bottom:1px solid var(--line);
+  white-space:nowrap;
+}
+
+#ltRoot #ltTablaClases tbody td{
+  padding:11px;
+  font-size:14px;
+  vertical-align:top;
+  border-bottom:1px solid var(--lineSoft);
+  white-space:pre-wrap;
+}
+
+#ltRoot #ltTablaClases tbody tr:hover{ background:#FAFEFE; }
+
+#ltRoot #ltTablaClases th:first-child,
+#ltRoot #ltTablaClases td:first-child{
+  position:sticky;
+  left:0;
+  background:#FFF;
+  z-index:4;
+  white-space:nowrap;
+}
+
+#ltRoot #ltTablaClases thead th:first-child{ z-index:6; background:#F3FAFC; }
+
+#ltRoot #ltTablaClases td.lt-acc{ white-space:nowrap; }
+
+#ltRoot #ltTablaClases tr.lt-editando td{ background:#EEF8FD; }
+
+/* Modal */
+
+#ltRoot .lt-overlay{
+  position:fixed;
+  inset:0;
+  display:none;
+  justify-content:center;
+  align-items:center;
+  padding:24px;
+  background:rgba(0,0,0,.42);
+  z-index:99999;
+}
+
+#ltRoot .lt-modal{
+  width:min(600px,96vw);
+  background:#FFF;
+  border-radius:18px;
+  border:1px solid var(--line);
+  overflow:hidden;
+  box-shadow:0 24px 60px rgba(0,0,0,.28);
+}
+
+#ltRoot .lt-modal-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  padding:16px 18px;
+  background:var(--c1);
+  color:#FFF;
+}
+
+#ltRoot .lt-modal-title{ font-size:16px; font-weight:700; }
+
+#ltRoot .lt-modal-close{
+  width:34px;
+  height:34px;
+  border:none;
+  border-radius:10px;
+  cursor:pointer;
+  background:rgba(255,255,255,.16);
+  color:#FFF;
+  font-size:20px;
+}
+
+#ltRoot .lt-modal-body{
+  padding:18px;
+  line-height:1.45;
+  white-space:pre-line;
+}
+
+#ltRoot .lt-modal-loading{
+  display:none;
+  align-items:center;
+  gap:12px;
+  margin-top:16px;
+  font-weight:700;
+  color:var(--c1);
+}
+
+#ltRoot .lt-modal-actions{
+  display:flex;
+  justify-content:flex-end;
+  gap:10px;
+  padding:16px 18px;
+  border-top:1px solid var(--line);
+}
+
+/* Spinner */
+
+#ltRoot .lt-spinner{
+  width:18px;
+  height:18px;
+  border-radius:50%;
+  border:3px solid #D9EEF5;
+  border-top-color:var(--c2);
+  animation:ltSpin .8s linear infinite;
+}
+
+#ltRoot .lt-cargando{
+  position:fixed;
+  inset:0;
+  display:none;
+  justify-content:center;
+  align-items:center;
+  gap:12px;
+  background:rgba(255,255,255,.55);
+  z-index:99990;
+  font-weight:700;
+  color:var(--c1);
+}
+
+#ltRoot .lt-cargando .lt-spinner{ width:26px; height:26px; }
+
+@keyframes ltSpin{ to{ transform:rotate(360deg); } }
+
+/* Toast */
+
+#ltRoot .lt-toast{
+  position:fixed;
+  right:18px;
+  bottom:18px;
+  z-index:100000;
+  display:none;
+  max-width:min(500px,calc(100vw - 36px));
+  padding:14px 16px;
+  background:#FFF;
+  border:1px solid var(--line);
+  border-left:5px solid var(--ok);
+  border-radius:14px;
+  box-shadow:0 18px 42px rgba(0,0,0,.20);
+  white-space:pre-line;
+}
+
+#ltRoot .lt-toast.err{ border-left-color:var(--err); }
+
+#ltRoot .lt-toast .t-title{
+  font-weight:700;
+  margin-bottom:4px;
+  color:var(--c1);
+}
+
+/* Inputs numéricos sin flechas */
+
+#ltRoot input[type=number]::-webkit-outer-spin-button,
+#ltRoot input[type=number]::-webkit-inner-spin-button{
+  -webkit-appearance:none;
+  margin:0;
+}
+
+#ltRoot input[type=number]{ -moz-appearance:textfield; appearance:textfield; }
+
+/* Responsive */
+
+@media (max-width:768px){
+  #ltRoot .libro-wrapper{ padding:16px; }
+  #ltRoot .linea-campos,
+  #ltRoot .actions{ flex-direction:column; }
+  #ltRoot .actions .btn{ width:100%; }
+}
+
+@media (max-width:480px){
+  #ltRoot .libro-title{ font-size:22px; }
+  #ltRoot .lt-modal-actions{ flex-direction:column; }
+  #ltRoot .lt-modal-actions button{ width:100%; }
+}
+
+/* ===================== DISEÑO INSTITUCIONAL SIGED (solo dentro de este módulo) ===================== */
+#ltRoot{
+  --az:#15374b; --az2:#1E4A63; --cel:#029CDC; --oro:#c8a24a;
+  --borde:#dbe3ea; --txt:#1d2b36; --txt2:#5b6b78; --okv:#1b7f4f; --errv:#b3261e;
+  --sombra:0 1px 2px rgba(16,40,58,.06),0 4px 14px rgba(16,40,58,.06);
+  --sombra2:0 2px 4px rgba(16,40,58,.08),0 10px 26px rgba(16,40,58,.12);
+  font-family:'Lato',Arial,Helvetica,sans-serif;
+}
+#ltRoot *{font-family:inherit;}
+#ltRoot .sg-ico{vertical-align:-3px;margin-right:6px;flex:0 0 auto;}
+#ltRoot .siged-cab{display:flex;align-items:center;gap:14px;padding:14px 20px 16px;background:#fff;
+  border:1px solid var(--borde);border-radius:12px;margin:0 0 18px;position:relative;overflow:hidden;
+  box-shadow:var(--sombra);text-align:left;}
+#ltRoot .siged-cab::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;
+  background:linear-gradient(90deg,var(--az2) 0 60%,var(--cel) 60% 85%,var(--oro) 85% 100%);}
+#ltRoot .siged-cab img{width:48px;height:48px;object-fit:contain;border-radius:50%;border:1px solid var(--borde);
+  padding:3px;background:#fff;flex:0 0 auto;}
+#ltRoot .siged-cab h1{margin:0;font-size:20px;font-weight:700;color:var(--az);line-height:1.2;}
+#ltRoot .siged-cab p{margin:3px 0 0;font-size:13.5px;color:var(--txt2);line-height:1.3;}
+@media (max-width:640px){
+  #ltRoot .siged-cab{padding:12px 14px 14px;gap:10px;}
+  #ltRoot .siged-cab h1{font-size:17px;}
+  #ltRoot .siged-cab img{width:40px;height:40px;}
+}
+
+#ltRoot{color:var(--txt);}
+#ltRoot .card{border:1px solid var(--borde);border-radius:12px;box-shadow:var(--sombra);}
+#ltRoot .form-field label{color:var(--az2);font-size:13.5px;}
+#ltRoot .form-field input, #ltRoot .form-field select, #ltRoot .form-field textarea{
+  border:1px solid #c9d6df;border-radius:8px;min-height:42px;padding:10px 12px;}
+#ltRoot .form-field input:focus, #ltRoot .form-field select:focus, #ltRoot .form-field textarea:focus{
+  border-color:var(--cel);box-shadow:0 0 0 3px rgba(2,156,220,.18);}
+#ltRoot .form-field input[disabled], #ltRoot .form-field input[readonly],
+#ltRoot .form-field select[disabled], #ltRoot .form-field textarea[disabled]{background:#f2f5f8;color:var(--txt2);}
+#ltRoot .btn{border-radius:8px;display:inline-flex;align-items:center;justify-content:center;min-height:42px;}
+#ltRoot .btn:hover{transform:none;filter:brightness(1.08);}
+#ltRoot .btn-primary{background:var(--okv);color:#fff;}
+#ltRoot .btn-primary:hover{background:var(--okv);}
+#ltRoot .btn-secondary{background:#fff;color:var(--az2);border:1px solid var(--borde);}
+#ltRoot .btn-secondary:hover{background:#f2f7fa;}
+#ltRoot #ltBtnVer{background:var(--az2);color:#fff;border-color:var(--az2);}
+#ltRoot #ltBtnPdf{color:var(--errv);border-color:#e6b8b4;}
+#ltRoot #ltBtnPdf:hover{background:#fdf1f0;}
+#ltRoot .btn-sm{min-height:32px;padding:6px 9px;}
+#ltRoot .btn-sm .sg-ico{margin-right:0;}
+#ltRoot td.lt-acc .btn[data-acc="eliminar"]{color:var(--errv);}
+#ltRoot .lt-edit-badge{border:1px solid #bfdcec;border-left:4px solid var(--cel);background:#eef7fc;border-radius:8px;color:var(--az);}
+#ltRoot .lt-listado-title{color:var(--az);}
+#ltRoot .lt-scroll-wrapper{border-color:var(--borde);border-radius:10px;}
+#ltRoot #ltTablaClases thead th{background:var(--az2);color:#fff;border-bottom:none;font-size:12.5px;}
+#ltRoot #ltTablaClases thead th:first-child{background:var(--az2);}
+#ltRoot #ltTablaClases tbody td{border-bottom-color:#e3e9ee;}
+#ltRoot #ltTablaClases tbody tr:nth-child(even) td{background:#f7fafc;}
+#ltRoot #ltTablaClases tbody tr:hover td{background:#eef6fb;}
+#ltRoot #ltTablaClases tr.lt-editando td{background:#e3f1fa;}
+#ltRoot .lt-modal{border-radius:12px;border-color:var(--borde);box-shadow:var(--sombra2);}
+#ltRoot .lt-modal-header{background:var(--az2);border-bottom:3px solid var(--cel);}
+#ltRoot .lt-modal-close{min-height:0;}
+#ltRoot .lt-modal-actions .btn-primary{background:var(--az2);}
+#ltRoot .lt-toast{border-radius:8px;box-shadow:var(--sombra2);}
+#ltRoot .lt-toast .t-title{color:var(--az);}
+#ltRoot .lt-cargando{background:rgba(242,245,248,.7);color:var(--az2);}
+#ltRoot .lt-spinner{border-color:#dbe3ea;border-top-color:var(--az2);}
+@media (max-width:768px){
+  #ltRoot .linea-campos .form-field{flex:0 0 auto;}
+  #ltRoot .linea-campos{gap:12px;}
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="ltRoot">
+
+<div class="libro-wrapper">
+
+  <div class="siged-cab"><img src="../img/escudo.png" alt="Escudo"><div><h1>Libro de Temas</h1><p>Registro diario de clases · Docente</p></div></div>
+
+  <div id="ltEditBadge" class="lt-edit-badge">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="sg-ico"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><strong>Modo edición.</strong>
+    La fecha, el N° de clase, el curso y la asignatura no pueden modificarse.
+  </div>
+
+  <!-- ================= FORMULARIO ================= -->
+
+  <div class="card">
+
+    <div class="linea-campos">
+
+      <div class="form-field">
+        <label for="lt_fecha">Fecha</label>
+        <input type="date" id="lt_fecha" autocomplete="off">
+      </div>
+
+      <div class="form-field">
+        <label for="lt_ciclo">Ciclo lectivo</label>
+        <select id="lt_ciclo"></select>
+      </div>
+
+      <div class="form-field">
+        <label for="lt_clase">Clase N°</label>
+        <input type="number" id="lt_clase" readonly placeholder="Automático">
+      </div>
+
+    </div>
+
+    <div class="linea-campos mt-16">
+
+      <div class="form-field">
+        <label for="lt_curso">Curso</label>
+        <select id="lt_curso">
+          <option value="">Cargando...</option>
+        </select>
+      </div>
+
+      <div class="form-field">
+        <label for="lt_asig">Asignatura</label>
+        <select id="lt_asig">
+          <option value="">Seleccione asignatura</option>
+        </select>
+      </div>
+
+      <div class="form-field">
+        <label for="lt_unidad">Unidad N°</label>
+        <input type="text" id="lt_unidad" maxlength="100" autocomplete="off">
+      </div>
+
+      <div class="form-field">
+        <label for="lt_caracter">Carácter de la clase</label>
+        <select id="lt_caracter">
+          <option value="Teórica">Teórica</option>
+          <option value="Práctica">Práctica</option>
+          <option value="Teórico-Práctica">Teórico-Práctica</option>
+          <option value="Evaluación">Evaluación</option>
+          <option value="Laboratorio">Laboratorio</option>
+          <option value="Taller">Taller</option>
+          <option value="Proyecto">Proyecto</option>
+          <option value="Salida Educativa">Salida Educativa</option>
+          <option value="Otro">Otro</option>
+        </select>
+      </div>
+
+    </div>
+
+    <div class="form-field full mt-16">
+      <label for="lt_contenidos">Contenidos (expresados como saberes)</label>
+      <textarea id="lt_contenidos" maxlength="3000"
+        placeholder="Ingrese los saberes trabajados en la clase"></textarea>
+      <div class="lt-counter" data-para="lt_contenidos">0 / 3000</div>
+    </div>
+
+    <div class="form-field full mt-16">
+      <label for="lt_actividades">Actividades que se desarrollan</label>
+      <textarea id="lt_actividades" maxlength="3000"
+        placeholder="Describa las actividades realizadas"></textarea>
+      <div class="lt-counter" data-para="lt_actividades">0 / 3000</div>
+    </div>
+
+    <div class="form-field full mt-16">
+      <label for="lt_obs">Observaciones</label>
+      <textarea id="lt_obs" maxlength="3000"
+        placeholder="Observaciones pedagógicas"></textarea>
+      <div class="lt-counter" data-para="lt_obs">0 / 3000</div>
+    </div>
+
+    <div class="actions">
+
+      <button id="ltBtnCancelar" class="btn btn-secondary" type="button"
+        onclick="LTM.cancelarEdicion()" style="display:none;">
+        Cancelar edición
+      </button>
+
+      <button id="ltBtnVer" class="btn btn-secondary" type="button"
+        onclick="LTM.verClases()">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="sg-ico"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>Ver clases
+      </button>
+
+      <button id="ltBtnPdf" class="btn btn-secondary" type="button"
+        onclick="LTM.exportarPDF()">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="sg-ico"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>Exportar PDF
+      </button>
+
+      <button id="ltBtnGuardar" class="btn btn-primary" type="button"
+        onclick="LTM.guardar()">
+        Guardar clase
+      </button>
+
+    </div>
+
+  </div>
+
+  <!-- ================= LISTADO ================= -->
+
+  <div id="ltListado" style="display:none;">
+
+    <div class="lt-listado-head">
+      <div class="lt-listado-title">Clases registradas</div>
+      <button class="btn btn-secondary btn-sm" type="button"
+        onclick="LTM.ocultarClases()">Ocultar</button>
+    </div>
+
+    <div id="ltListadoInfo"></div>
+
+    <div id="ltScrollTop" class="lt-scroll-top">
+      <div id="ltScrollTopInner"></div>
+    </div>
+
+    <div id="ltScrollBottom" class="lt-scroll-wrapper">
+      <table id="ltTablaClases">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Clase</th>
+            <th>Curso</th>
+            <th>Asignatura</th>
+            <th>Ciclo</th>
+            <th>Unidad</th>
+            <th>Carácter</th>
+            <th>Contenidos</th>
+            <th>Actividades</th>
+            <th>Observaciones</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="ltTablaClasesBody"></tbody>
+      </table>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- ================= MODAL ================= -->
+
+<div id="ltModalOverlay" class="lt-overlay">
+  <div class="lt-modal" role="dialog" aria-modal="true">
+    <div class="lt-modal-header">
+      <div id="ltModalTitle" class="lt-modal-title"></div>
+      <button id="ltModalClose" class="lt-modal-close" type="button" aria-label="Cerrar">×</button>
+    </div>
+    <div class="lt-modal-body">
+      <div id="ltModalMsg"></div>
+      <div id="ltModalLoading" class="lt-modal-loading">
+        <div class="lt-spinner"></div><span>Procesando...</span>
+      </div>
+    </div>
+    <div class="lt-modal-actions">
+      <button id="ltModalCancel" class="btn btn-secondary" type="button">Cancelar</button>
+      <button id="ltModalOk" class="btn btn-primary" type="button">Aceptar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= CARGANDO / AVISOS ================= -->
+
+<div id="ltCargando" class="lt-cargando">
+  <div class="lt-spinner"></div><span id="ltCargandoTxt">Cargando...</span>
+</div>
+
+<div id="ltToast" class="lt-toast"></div>
+
+</div>
+
+<script>
+/*============================================================
+ SIGED 7733 · LIBRO DE TEMAS (frontend)
+
+ Todo queda dentro de esta función para no pisar funciones
+ del resto de SIGED. Lo que usan los botones se publica en
+ window.LTM.
+============================================================*/
+(function(){
+
+  "use strict";
+
+  /*---------------- ESTADO ----------------*/
+
+  var TOKEN_PLANTILLA = "";
+
+  var S = {
+    token:        "",
+    asignaciones: [],
+    clases:       {},     // id → clase del listado
+    editando:     null,   // clase en edición
+    ocupado:      false
+  };
+
+  function $(id){ return document.getElementById(id); }
+
+  function vivo(){ return !!$("ltRoot"); }   // el módulo sigue abierto
+
+  function val(id){
+    var el = $(id);
+    return el ? String(el.value || "").trim() : "";
+  }
+
+  function setVal(id, v){
+    var el = $(id);
+    if(el) el.value = (v == null) ? "" : v;
+  }
+
+  function esc(v){
+    return String(v == null ? "" : v)
+      .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+      .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  }
+
+  /* Fecha local (no UTC) en formato yyyy-mm-dd */
+  function hoyISO(){
+    var d = new Date();
+    return d.getFullYear() + "-" +
+      String(d.getMonth() + 1).padStart(2, "0") + "-" +
+      String(d.getDate()).padStart(2, "0");
+  }
+
+  /* "2026-03-05" → "05/03/2026" sin pasar por Date (evita el corrimiento de un día) */
+  function fechaAR(iso){
+    var m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? (m[3] + "/" + m[2] + "/" + m[1]) : String(iso || "");
+  }
+
+  /*---------------- TOKEN ----------------*/
+
+  function recuperarToken(){
+
+    var candidatos = [
+      TOKEN_PLANTILLA,
+      window.SIGED && window.SIGED.TOKEN,
+      window.SIGED_TOKEN
+    ];
+
+    try{ candidatos.push(sessionStorage.getItem("SIGED_LT_TOKEN")); }catch(e){}
+
+    for(var i = 0; i < candidatos.length; i++){
+
+      var t = String(candidatos[i] || "").trim().replace(/^["']|["']$/g, "");
+
+      if(t && t.indexOf("<" + "?") !== 0 && t !== "undefined" && t !== "null"){
+        try{ sessionStorage.setItem("SIGED_LT_TOKEN", t); }catch(e){}
+        return t;
+      }
+
+    }
+
+    return "";
+
+  }
+
+  /*---------------- UI: cargando / aviso / modal ----------------*/
+
+  function cargando(on, txt){
+    var el = $("ltCargando");
+    if(!el) return;
+    if($("ltCargandoTxt")) $("ltCargandoTxt").textContent = txt || "Cargando...";
+    el.style.display = on ? "flex" : "none";
+  }
+
+  var toastTimer = null;
+
+  function toast(msg, tipo){
+
+    var el = $("ltToast");
+    if(!el) return;
+
+    el.className = "lt-toast" + (tipo === "err" ? " err" : "");
+    el.innerHTML =
+      '<div class="t-title">' + (tipo === "err" ? "Error" : "Aviso") + '</div>' +
+      '<div>' + esc(msg) + '</div>';
+    el.style.display = "block";
+
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){
+      if($("ltToast")) $("ltToast").style.display = "none";
+    }, 4500);
+
+  }
+
+  function modal(cfg){
+
+    cfg = cfg || {};
+
+    var ov = $("ltModalOverlay");
+    if(!ov) return;
+
+    $("ltModalTitle").textContent = cfg.title || "Mensaje";
+    $("ltModalMsg").textContent   = cfg.msg || "";
+
+    var ok = $("ltModalOk");
+    var cancel = $("ltModalCancel");
+
+    ok.textContent = cfg.okText || "Aceptar";
+    cancel.style.display = cfg.confirm ? "" : "none";
+
+    ok.onclick = function(){
+      if(typeof cfg.onOk === "function") cfg.onOk();
+      else cerrarModal();
+    };
+
+    cancel.onclick = cerrarModal;
+    $("ltModalClose").onclick = cerrarModal;
+
+    modalCargando(false);
+    ov.style.display = "flex";
+
+  }
+
+  function cerrarModal(){
+    var ov = $("ltModalOverlay");
+    if(ov) ov.style.display = "none";
+    modalCargando(false);
+  }
+
+  function modalCargando(on){
+    if($("ltModalOk"))      $("ltModalOk").disabled = !!on;
+    if($("ltModalCancel"))  $("ltModalCancel").disabled = !!on;
+    if($("ltModalLoading")) $("ltModalLoading").style.display = on ? "flex" : "none";
+  }
+
+  function sesionExpirada(){
+    try{ sessionStorage.removeItem("SIGED_LT_TOKEN"); }catch(e){}
+    modal({
+      title:  "Sesión expirada",
+      msg:    "Tu sesión expiró. Debés ingresar nuevamente.",
+      okText: "Ingresar",
+      onOk:   function(){ window.top.location.href = "?logout=true"; }
+    });
+  }
+
+  /*---------------- SERVIDOR ----------------*/
+
+  function servidor(metodo, payload, alOk, alError){
+
+    if(!S.token){
+      sesionExpirada();
+      return;
+    }
+
+    // payload === null → la función del servidor recibe sólo el token (texto)
+    var datos;
+
+    if(payload === null){
+      datos = S.token;
+    }else{
+      datos = Object.assign({}, payload || {});
+      datos.token = S.token;
+    }
+
+    google.script.run
+      .withSuccessHandler(function(res){
+
+        if(!vivo()) return; // el usuario ya salió del módulo
+
+        if(res && !res.ok && /sesi[oó]n expirada/i.test(res.msg || "")){
+          cerrarModal();
+          cargando(false);
+          sesionExpirada();
+          return;
+        }
+
+        if(alOk) alOk(res || { ok:false, msg:"El servidor no respondió." });
+
+      })
+      .withFailureHandler(function(err){
+
+        if(!vivo()) return;
+
+        var msg = (err && err.message) ? err.message : String(err);
+
+        if(alError) alError(msg);
+        else toast("Error del servidor: " + msg, "err");
+
+      })
+      [metodo](datos);
+
+  }
+
+  /*---------------- SELECTS ----------------*/
+
+  function opciones(sel, lista, textoVacio){
+
+    sel.innerHTML = "";
+
+    var op0 = document.createElement("option");
+    op0.value = "";
+    op0.textContent = textoVacio;
+    sel.appendChild(op0);
+
+    lista.forEach(function(v){
+      var op = document.createElement("option");
+      op.value = v;
+      op.textContent = v;
+      sel.appendChild(op);
+    });
+
+  }
+
+  /* Agrega la opción si no existe (para editar registros viejos) */
+  function asegurarOpcion(sel, v){
+
+    if(!sel || !v) return;
+
+    for(var i = 0; i < sel.options.length; i++){
+      if(sel.options[i].value === v) return;
+    }
+
+    var op = document.createElement("option");
+    op.value = v;
+    op.textContent = v;
+    sel.appendChild(op);
+
+  }
+
+  function cargarCiclos(){
+
+    var anio = new Date().getFullYear();
+    var sel = $("lt_ciclo");
+
+    sel.innerHTML = "";
+    [anio, anio - 1].forEach(function(a){
+      var op = document.createElement("option");
+      op.value = String(a);
+      op.textContent = String(a);
+      sel.appendChild(op);
+    });
+
+    sel.value = String(anio);
+
+  }
+
+  function renderCursos(){
+
+    var sel = $("lt_curso");
+    if(!sel) return;
+
+    var cursos = [];
+
+    S.asignaciones.forEach(function(a){
+      if(a.curso && cursos.indexOf(a.curso) < 0) cursos.push(a.curso);
+    });
+
+    cursos.sort(function(a, b){ return a.localeCompare(b, "es", { numeric:true }); });
+
+    opciones(sel, cursos, cursos.length ? "Seleccione curso" : "Sin cursos asignados");
+
+    if(cursos.length === 1){
+      sel.value = cursos[0];
+    }
+
+    renderAsignaturas();
+
+  }
+
+  function renderAsignaturas(){
+
+    var curso = val("lt_curso");
+    var sel = $("lt_asig");
+    if(!sel) return;
+
+    var lista = [];
+
+    S.asignaciones.forEach(function(a){
+      if(a.curso === curso && lista.indexOf(a.asignatura) < 0){
+        lista.push(a.asignatura);
+      }
+    });
+
+    lista.sort(function(a, b){ return a.localeCompare(b, "es"); });
+
+    opciones(sel, lista, curso ? "Seleccione asignatura" : "Primero elija un curso");
+
+    if(lista.length === 1){
+      sel.value = lista[0];
+    }
+
+    alCambiarAsignatura();
+
+  }
+
+  function alCambiarAsignatura(){
+
+    if(S.editando) return;
+
+    pedirClaseNro();
+
+    if($("ltListado") && $("ltListado").style.display !== "none"){
+      if(val("lt_curso") && val("lt_asig")) buscarClases();
+      else renderTabla([]);
+    }
+
+  }
+
+  /*---------------- EQUIVALENCIAS DE ASIGNATURAS ----------------
+   1°: Biología / Fisicoquímica → Ciencias Naturales
+       Historia / Geografía     → Ciencias Sociales
+   2°: Biología      → Biología      + Ciencias Naturales (Articulación)
+       Fisicoquímica → Fisicoquímica + Ciencias Naturales (Articulación)
+       Historia      → Historia      + Ciencias Sociales (Articulación)
+       Geografía     → Geografía     + Ciencias Sociales (Articulación)
+   3° a 6°: sin cambios
+  ------------------------------------------------------------------*/
+
+  var CN_ART = "Ciencias Naturales (Articulación)";
+  var CS_ART = "Ciencias Sociales (Articulación)";
+
+  function clave(v){
+    return String(v == null ? "" : v)
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/\s+/g, " ").trim().toLowerCase();
+  }
+
+  function anioCurso(curso){
+    var m = String(curso || "").match(/\d/);
+    return m ? Number(m[0]) : 0;
+  }
+
+  function tipoMateria(a){
+    var t = clave(a);
+    if(/biolog/.test(t))             return "bio";
+    if(/fisico\s*-?\s*quim/.test(t)) return "fq";
+    if(/historia/.test(t))           return "his";
+    if(/geograf/.test(t))            return "geo";
+    if(/ciencias naturales/.test(t)) return "cn";
+    if(/ciencias sociales/.test(t))  return "cs";
+    return "";
+  }
+
+  function equivalencias(curso, materia, antes){
+
+    var anio = anioCurso(curso);
+    var tipo = tipoMateria(materia);
+
+    if(anio === 1){
+      if(tipo === "bio" || tipo === "fq" || tipo === "cn") return ["Ciencias Naturales"];
+      if(tipo === "his" || tipo === "geo" || tipo === "cs") return ["Ciencias Sociales"];
+    }
+
+    if(anio === 2){
+      if(tipo === "bio") return ["Biología",      CN_ART];
+      if(tipo === "fq")  return ["Fisicoquímica", CN_ART];
+      if(tipo === "his") return ["Historia",      CS_ART];
+      if(tipo === "geo") return ["Geografía",     CS_ART];
+    }
+
+    return antes ? [antes] : [];
+
+  }
+
+  function aplicarEquivalencias(lista){
+
+    var out = [];
+    var vistos = {};
+
+    lista.forEach(function(a){
+
+      var curso = String(a.curso || "").trim();
+      if(!curso) return;
+
+      var materia = a.asignaturaDocente || a.asignatura;
+      var antes = String(a.asignatura || materia || "").trim();
+
+      equivalencias(curso, materia, antes).forEach(function(n){
+
+        var k = clave(curso).replace(/[°º\s-]/g, "") + "|" + clave(n);
+        if(!n || vistos[k]) return;
+
+        vistos[k] = true;
+        out.push({ curso: curso, asignatura: n, asignaturaDocente: materia });
+
+      });
+
+    });
+
+    return out;
+
+  }
+
+  /*---------------- N° DE CLASE (vista previa) ----------------*/
+
+  var pedidoClase = 0;
+
+  function pedirClaseNro(){
+
+    setVal("lt_clase", "");
+
+    var curso = val("lt_curso");
+    var asig  = val("lt_asig");
+
+    if(!curso || !asig || S.editando) return;
+
+    var mio = ++pedidoClase;
+
+    servidor(
+      "apiLibroTemasGetClaseNro",
+      { curso:curso, asignatura:asig, ciclo:val("lt_ciclo") },
+      function(res){
+        if(mio !== pedidoClase || S.editando) return; // llegó tarde
+        if(res.ok) setVal("lt_clase", res.data.claseNro || "");
+      },
+      function(){}
+    );
+
+  }
+
+  /*---------------- CONTADORES ----------------*/
+
+  function actualizarContadores(){
+
+    var cs = document.querySelectorAll("#ltRoot .lt-counter");
+
+    for(var i = 0; i < cs.length; i++){
+      var el = $(cs[i].getAttribute("data-para"));
+      var n = el ? el.value.length : 0;
+      cs[i].textContent = n + " / 3000";
+      cs[i].classList.toggle("lleno", n >= 3000);
+    }
+
+  }
+
+  /*---------------- MODO EDICIÓN ----------------*/
+
+  function modoEdicion(on){
+
+    $("ltBtnGuardar").textContent   = on ? "Actualizar clase" : "Guardar clase";
+    $("ltBtnCancelar").style.display = on ? "" : "none";
+    $("ltEditBadge").style.display   = on ? "block" : "none";
+
+    ["lt_fecha", "lt_ciclo", "lt_curso", "lt_asig"].forEach(function(id){
+      if($(id)) $(id).disabled = !!on;
+    });
+
+    marcarFilaEditando();
+
+  }
+
+  function limpiarFormulario(){
+
+    ["lt_unidad", "lt_contenidos", "lt_actividades", "lt_obs"].forEach(function(id){
+      setVal(id, "");
+    });
+
+    if($("lt_caracter")) $("lt_caracter").selectedIndex = 0;
+
+    setVal("lt_fecha", hoyISO());
+
+    actualizarContadores();
+
+  }
+
+  function editar(id){
+
+    var c = S.clases[id];
+
+    if(!c){
+      toast("No se encontró la clase a editar.", "err");
+      return;
+    }
+
+    S.editando = c;
+
+    setVal("lt_fecha", c.fecha);
+
+    asegurarOpcion($("lt_ciclo"), c.ciclo);
+    setVal("lt_ciclo", c.ciclo);
+
+    asegurarOpcion($("lt_curso"), c.curso);
+    setVal("lt_curso", c.curso);
+
+    asegurarOpcion($("lt_asig"), c.asignatura);
+    setVal("lt_asig", c.asignatura);
+
+    setVal("lt_clase", c.claseNro);
+    setVal("lt_unidad", c.unidad);
+
+    asegurarOpcion($("lt_caracter"), c.caracter);
+    setVal("lt_caracter", c.caracter || "Teórica");
+
+    setVal("lt_contenidos", c.contenidos);
+    setVal("lt_actividades", c.actividades);
+    setVal("lt_obs", c.obs);
+
+    actualizarContadores();
+    modoEdicion(true);
+
+    var w = document.querySelector("#ltRoot .libro-wrapper");
+    if(w && w.scrollIntoView) w.scrollIntoView({ behavior:"smooth", block:"start" });
+
+  }
+
+  function cancelarEdicion(){
+
+    var c = S.editando;
+
+    S.editando = null;
+    modoEdicion(false);
+    limpiarFormulario();
+
+    if(c){
+      // vuelve al curso/asignatura de la clase que se estaba editando
+      setVal("lt_ciclo", String(new Date().getFullYear()));
+    }
+
+    pedirClaseNro();
+
+  }
+
+  /*---------------- GUARDAR / ACTUALIZAR ----------------*/
+
+  function guardar(){
+
+    if(S.ocupado){
+      toast("Hay una operación en curso. Espere unos segundos.", "err");
+      return;
+    }
+
+    if(S.editando){
+      actualizar();
+      return;
+    }
+
+    var p = {
+      fecha:       val("lt_fecha"),
+      ciclo:       val("lt_ciclo"),
+      curso:       val("lt_curso"),
+      asignatura:  val("lt_asig"),
+      unidad:      val("lt_unidad"),
+      caracter:    val("lt_caracter"),
+      contenidos:  val("lt_contenidos"),
+      actividades: val("lt_actividades"),
+      obs:         val("lt_obs")
+    };
+
+    var error =
+      !p.fecha      ? "Debe indicar la fecha de la clase." :
+      !p.ciclo      ? "Debe indicar el ciclo lectivo." :
+      !p.curso      ? "Debe seleccionar un curso." :
+      !p.asignatura ? "Debe seleccionar una asignatura." :
+      !p.caracter   ? "Debe seleccionar el carácter de la clase." :
+      !p.contenidos ? "Debe ingresar los contenidos." :
+      (p.fecha > hoyISO()) ? "La fecha no puede ser posterior a hoy." : "";
+
+    if(error){
+      toast(error, "err");
+      return;
+    }
+
+    modal({
+      title:   "Confirmar guardado",
+      msg:     "¿Registrar esta clase de " + p.asignatura + " (" + p.curso + ") del " +
+               fechaAR(p.fecha) + " en el Libro de Temas?",
+      confirm: true,
+      okText:  "Guardar",
+      onOk:    function(){
+
+        S.ocupado = true;
+        modalCargando(true);
+
+        servidor("apiLibroTemasGuardar", p,
+
+          function(res){
+
+            S.ocupado = false;
+            cerrarModal();
+
+            if(!res.ok){
+              toast(res.msg || "No se pudo guardar la clase.", "err");
+              return;
+            }
+
+            modal({
+              title: "Clase registrada",
+              msg:   "Clase N° " + res.data.claseNro + " guardada correctamente."
+            });
+
+            limpiarFormulario();
+            alCambiarAsignatura(); // nuevo N° y listado actualizado
+
+          },
+
+          function(msg){
+            S.ocupado = false;
+            cerrarModal();
+            toast("No se pudo guardar la clase: " + msg, "err");
+          }
+
+        );
+
+      }
+    });
+
+  }
+
+  function actualizar(){
+
+    var c = S.editando;
+
+    var p = {
+      id:          c.id,
+      unidad:      val("lt_unidad"),
+      caracter:    val("lt_caracter"),
+      contenidos:  val("lt_contenidos"),
+      actividades: val("lt_actividades"),
+      obs:         val("lt_obs")
+    };
+
+    if(!p.contenidos){
+      toast("Debe ingresar los contenidos.", "err");
+      return;
+    }
+
+    modal({
+      title:   "Actualizar clase",
+      msg:     "¿Modificar la clase N° " + c.claseNro + " del " + fechaAR(c.fecha) + "?",
+      confirm: true,
+      okText:  "Actualizar",
+      onOk:    function(){
+
+        S.ocupado = true;
+        modalCargando(true);
+
+        servidor("apiLibroTemasEditar", p,
+
+          function(res){
+
+            S.ocupado = false;
+            cerrarModal();
+
+            if(!res.ok){
+              toast(res.msg || "No se pudo actualizar.", "err");
+              return;
+            }
+
+            modal({ title:"Clase actualizada", msg:"La clase fue modificada correctamente." });
+
+            S.editando = null;
+            modoEdicion(false);
+            limpiarFormulario();
+            alCambiarAsignatura();
+
+          },
+
+          function(msg){
+            S.ocupado = false;
+            cerrarModal();
+            toast("No se pudo actualizar: " + msg, "err");
+          }
+
+        );
+
+      }
+    });
+
+  }
+
+  /*---------------- ELIMINAR ----------------*/
+
+  function eliminar(id){
+
+    var c = S.clases[id];
+    if(!c) return;
+
+    modal({
+      title:   "Eliminar clase",
+      msg:     "¿Eliminar la clase N° " + c.claseNro + " del " + fechaAR(c.fecha) +
+               "?\nEsta acción no se puede deshacer.",
+      confirm: true,
+      okText:  "Eliminar",
+      onOk:    function(){
+
+        modalCargando(true);
+
+        servidor("apiLibroTemasEliminarClase", { id:c.id },
+
+          function(res){
+
+            cerrarModal();
+
+            if(!res.ok){
+              toast(res.msg || "No se pudo eliminar.", "err");
+              return;
+            }
+
+            if(S.editando && S.editando.id === c.id) cancelarEdicion();
+
+            toast("Clase eliminada correctamente.");
+            buscarClases();
+            pedirClaseNro();
+
+          },
+
+          function(msg){
+            cerrarModal();
+            toast("No se pudo eliminar: " + msg, "err");
+          }
+
+        );
+
+      }
+    });
+
+  }
+
+  /*---------------- LISTADO ----------------*/
+
+  function verClases(){
+
+    if(!val("lt_curso") || !val("lt_asig")){
+      toast("Seleccione curso y asignatura.", "err");
+      return;
+    }
+
+    $("ltListado").style.display = "block";
+    buscarClases(true);
+
+  }
+
+  function ocultarClases(){
+    $("ltListado").style.display = "none";
+  }
+
+  var pedidoListado = 0;
+
+  function buscarClases(desplazar){
+
+    var p = {
+      curso:      val("lt_curso"),
+      asignatura: val("lt_asig"),
+      ciclo:      val("lt_ciclo")
+    };
+
+    if(!p.curso || !p.asignatura) return;
+
+    var mio = ++pedidoListado;
+
+    $("ltListadoInfo").textContent = "Cargando clases...";
+
+    servidor("apiLibroTemasListarClases", p,
+
+      function(res){
+
+        if(mio !== pedidoListado) return;
+
+        if(!res.ok){
+          $("ltListadoInfo").textContent = "";
+          toast(res.msg || "No se pudieron cargar las clases.", "err");
+          return;
+        }
+
+        var datos = Array.isArray(res.data) ? res.data : [];
+
+        $("ltListadoInfo").textContent =
+          p.curso + " · " + p.asignatura + " · Ciclo " + p.ciclo +
+          " | Total de clases: " + datos.length;
+
+        renderTabla(datos);
+
+        if(desplazar && $("ltListado").scrollIntoView){
+          $("ltListado").scrollIntoView({ behavior:"smooth", block:"start" });
+        }
+
+      },
+
+      function(msg){
+        $("ltListadoInfo").textContent = "";
+        toast("No se pudieron cargar las clases: " + msg, "err");
+      }
+
+    );
+
+  }
+
+  function renderTabla(items){
+
+    var tbody = $("ltTablaClasesBody");
+    if(!tbody) return;
+
+    S.clases = {};
+
+    if(!items.length){
+      tbody.innerHTML = '<tr><td colspan="11">No hay clases registradas.</td></tr>';
+      ajustarScroll();
+      return;
+    }
+
+    var html = "";
+
+    items.forEach(function(it){
+
+      S.clases[it.id] = it;
+
+      html +=
+        '<tr data-id="' + esc(it.id) + '">' +
+          '<td>' + esc(fechaAR(it.fecha)) + '</td>' +
+          '<td>' + esc(it.claseNro) + '</td>' +
+          '<td>' + esc(it.curso) + '</td>' +
+          '<td>' + esc(it.asignatura) + '</td>' +
+          '<td>' + esc(it.ciclo) + '</td>' +
+          '<td>' + esc(it.unidad) + '</td>' +
+          '<td>' + esc(it.caracter) + '</td>' +
+          '<td>' + esc(it.contenidos) + '</td>' +
+          '<td>' + esc(it.actividades) + '</td>' +
+          '<td>' + esc(it.obs) + '</td>' +
+          '<td class="lt-acc">' +
+            '<button class="btn btn-secondary btn-sm" type="button" data-acc="editar" title="Editar" aria-label="Editar"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="sg-ico"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button> ' +
+            '<button class="btn btn-secondary btn-sm" type="button" data-acc="eliminar" title="Eliminar" aria-label="Eliminar"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="sg-ico"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg></button>' +
+          '</td>' +
+        '</tr>';
+
+    });
+
+    tbody.innerHTML = html;
+
+    marcarFilaEditando();
+    ajustarScroll();
+
+  }
+
+  function marcarFilaEditando(){
+
+    var filas = document.querySelectorAll("#ltTablaClasesBody tr[data-id]");
+
+    for(var i = 0; i < filas.length; i++){
+      filas[i].classList.toggle(
+        "lt-editando",
+        !!S.editando && filas[i].getAttribute("data-id") === S.editando.id
+      );
+    }
+
+  }
+
+  /* Barra de desplazamiento horizontal también arriba de la tabla */
+  function ajustarScroll(){
+
+    var top = $("ltScrollTop");
+    var bottom = $("ltScrollBottom");
+    var inner = $("ltScrollTopInner");
+
+    if(!top || !bottom || !inner) return;
+
+    inner.style.width = bottom.scrollWidth + "px";
+
+    top.onscroll = function(){ bottom.scrollLeft = top.scrollLeft; };
+    bottom.onscroll = function(){ top.scrollLeft = bottom.scrollLeft; };
+
+  }
+
+  /*---------------- PDF ----------------*/
+
+  function exportarPDF(){
+
+    var p = {
+      curso:      val("lt_curso"),
+      asignatura: val("lt_asig"),
+      ciclo:      val("lt_ciclo")
+    };
+
+    if(!p.curso || !p.asignatura){
+      toast("Seleccione curso y asignatura.", "err");
+      return;
+    }
+
+    cargando(true, "Generando PDF...");
+
+    servidor("apiLibroTemasExportarPdf", p,
+
+      function(res){
+
+        cargando(false);
+
+        if(!res.ok){
+          toast(res.msg || "No se pudo generar el PDF.", "err");
+          return;
+        }
+
+        try{
+
+          var bin = atob(res.data.base64);
+          var bytes = new Uint8Array(bin.length);
+          for(var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+
+          var url = URL.createObjectURL(new Blob([bytes], { type:"application/pdf" }));
+
+          var a = document.createElement("a");
+          a.href = url;
+          a.download = res.data.nombre || "LibroTemas.pdf";
+          a.target = "_blank";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+
+          setTimeout(function(){ URL.revokeObjectURL(url); }, 60000);
+
+          toast("PDF generado correctamente.");
+
+        }catch(e){
+          toast("No se pudo descargar el PDF: " + e.message, "err");
+        }
+
+      },
+
+      function(msg){
+        cargando(false);
+        toast("No se pudo generar el PDF: " + msg, "err");
+      }
+
+    );
+
+  }
+
+  /*---------------- INICIO ----------------*/
+
+  function iniciar(){
+
+    S.token = recuperarToken();
+
+    if(!S.token){
+      sesionExpirada();
+      return;
+    }
+
+    cargarCiclos();
+    setVal("lt_fecha", hoyISO());
+    $("lt_fecha").max = hoyISO();
+
+    $("lt_curso").onchange  = renderAsignaturas;
+    $("lt_asig").onchange   = alCambiarAsignatura;
+    $("lt_ciclo").onchange  = alCambiarAsignatura;
+
+    ["lt_contenidos", "lt_actividades", "lt_obs"].forEach(function(id){
+      $(id).addEventListener("input", actualizarContadores);
+    });
+
+    $("ltTablaClasesBody").onclick = function(ev){
+
+      var btn = ev.target.closest ? ev.target.closest("button[data-acc]") : null;
+      if(!btn) return;
+
+      var tr = btn.closest("tr[data-id]");
+      if(!tr) return;
+
+      var id = tr.getAttribute("data-id");
+
+      if(btn.getAttribute("data-acc") === "editar") editar(id);
+      else eliminar(id);
+
+    };
+
+    window.addEventListener("resize", ajustarScroll);
+
+    renderTabla([]);
+    $("ltTablaClasesBody").innerHTML =
+      '<tr><td colspan="11">Seleccione curso y asignatura.</td></tr>';
+
+    actualizarContadores();
+
+    cargando(true, "Cargando asignaciones...");
+
+    servidor("apiLibroTemasAsignacionesEquivalentes", null,
+
+      function(res){
+
+        cargando(false);
+
+        if(!res.ok){
+          opciones($("lt_curso"), [], "Sin cursos asignados");
+          toast(res.msg || "No se pudieron cargar las asignaciones.", "err");
+          return;
+        }
+
+        S.asignaciones = aplicarEquivalencias(
+          (res.data && res.data.asignaciones) || []
+        );
+        renderCursos();
+
+      },
+
+      function(msg){
+        cargando(false);
+        toast("No se pudieron cargar las asignaciones: " + msg, "err");
+      }
+
+    );
+
+  }
+
+  /*---------------- PÚBLICO ----------------*/
+
+  window.LTM = {
+    guardar:         guardar,
+    verClases:       verClases,
+    ocultarClases:   ocultarClases,
+    exportarPDF:     exportarPDF,
+    cancelarEdicion: cancelarEdicion,
+    editar:          editar,
+    eliminar:        eliminar
+  };
+
+  if(document.readyState === "loading"){
+    document.addEventListener("DOMContentLoaded", iniciar);
+  }else{
+    setTimeout(iniciar, 0);
+  }
+
+})();
+</script>
+
+<script>SIGEDApp.arrancar("");</script>
+</body>
+</html>

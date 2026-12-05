@@ -1,0 +1,2666 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+<script src="../js/config.js"></script><script src="../js/db.js"></script><script src="../js/core.js"></script><script src="../js/shim.js"></script><script>SIGEDApp.modulo("observaciones");</script>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>
+SIGED 7733 – Observación Pedagógica de Clases
+</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+
+/* ============================================================
+   VARIABLES
+============================================================ */
+
+:root{
+  --c1:#1D4B62;
+  --c2:#00BCD4;
+  --bg:#f4fafa;
+  --ok:#0a7d4f;
+  --err:#c0392b;
+  --warn:#cc8a00;
+  --txt:#103f3f;
+}
+
+*{
+  box-sizing:border-box;
+}
+
+/* ============================================================
+   GENERAL
+============================================================ */
+
+body{
+  margin:0;
+  background:var(--bg);
+  font-family:'Lato',sans-serif;
+  color:var(--txt);
+}
+
+/* ============================================================
+   HEADER
+============================================================ */
+
+header{
+  background:var(--c1);
+  color:#fff;
+  padding:18px 22px;
+  display:flex;
+  align-items:center;
+  gap:16px;
+  border-bottom:5px solid var(--c2);
+}
+
+header img{
+  height:54px;
+  border-radius:8px;
+  background:#fff;
+  padding:4px;
+}
+
+header h1{
+  margin:0;
+  font-size:20px;
+}
+
+.sep{
+  height:10px;
+  background:
+  linear-gradient(
+    90deg,
+    rgba(0,0,0,.10),
+    rgba(0,0,0,0)
+  );
+}
+
+/* ============================================================
+   MENU
+============================================================ */
+
+.topNav{
+  background:#fff;
+  border-bottom:1px solid #d0e3e6;
+  display:flex;
+  gap:10px;
+  padding:10px 20px;
+}
+
+.navBtn{
+  border:none;
+  border-radius:20px;
+  padding:8px 16px;
+  cursor:pointer;
+  font-weight:700;
+  background:#e1eff1;
+}
+
+.navBtn.active{
+  background:var(--c2);
+}
+
+/* ============================================================
+   CONTENEDOR
+============================================================ */
+
+.container{
+  max-width:1400px;
+  margin:auto;
+  padding:20px;
+}
+
+.card{
+  background:#fff;
+  border-radius:14px;
+  padding:18px;
+  margin-bottom:18px;
+  box-shadow:
+  0 6px 18px rgba(0,0,0,.06);
+}
+
+.card h2{
+  margin-top:0;
+  color:var(--c1);
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:repeat(10,1fr);
+  gap:12px;
+}
+
+.field{
+  grid-column:span 5;
+}
+
+.field-full{
+  grid-column:1/11;
+}
+
+label{
+  display:block;
+  margin-bottom:6px;
+  font-size:12px;
+  color:#496565;
+}
+
+input,
+select,
+textarea{
+  width:100%;
+  padding:10px;
+  border:1px solid #cfe6ea;
+  border-radius:10px;
+  font-family:'Lato',sans-serif;
+}
+
+textarea{
+  min-height:100px;
+  resize:vertical;
+}
+
+/* ============================================================
+   TABLAS
+============================================================ */
+
+.anaWrap{
+  overflow:auto;
+  border:1px solid #d3e5e7;
+  border-radius:12px;
+}
+
+.anaTable{
+  width:100%;
+  min-width:900px;
+  border-collapse:collapse;
+}
+
+.anaTable thead{
+  background:#e0f2f4;
+}
+
+.anaTable th,
+.anaTable td{
+  padding:8px;
+  border-bottom:1px solid #d3e5e7;
+  vertical-align:top;
+}
+
+.anaTable th{
+  text-align:left;
+}
+
+.colIndicador{
+  width:45%;
+}
+
+.colValor{
+  width:180px;
+}
+
+.colObs{
+  width:35%;
+}
+
+/* ============================================================
+   BOTONES
+============================================================ */
+
+.actions{
+  display:flex;
+  gap:10px;
+  justify-content:center;
+  flex-wrap:wrap;
+  margin-top:20px;
+}
+
+button{
+  border:none;
+  cursor:pointer;
+  padding:10px 18px;
+  border-radius:12px;
+  font-weight:700;
+}
+
+.btn{
+  background:var(--c1);
+  color:#fff;
+}
+
+.btn2{
+  background:var(--c2);
+  color:#003b44;
+}
+
+.btn3{
+  background:#e4e4e4;
+}
+
+/* ============================================================
+   CONSULTA HISTÓRICA
+============================================================ */
+
+.tableWrap{
+  overflow:auto;
+}
+
+.tableNotas{
+  width:100%;
+  border-collapse:collapse;
+}
+
+.tableNotas thead{
+  background:#e0f2f4;
+}
+
+.tableNotas th,
+.tableNotas td{
+  padding:8px;
+  border-bottom:1px solid #d3e5e7;
+}
+
+/* ============================================================
+   SPINNER
+============================================================ */
+
+#spinnerOverlay{
+  position:fixed;
+  inset:0;
+  display:none;
+  justify-content:center;
+  align-items:center;
+  background:rgba(0,0,0,.15);
+  z-index:9999;
+}
+
+.loader{
+  width:60px;
+  height:60px;
+  border-radius:50%;
+  border:6px solid #fff;
+  border-top-color:var(--c2);
+  animation:spin 1s linear infinite;
+}
+
+@keyframes spin{
+  to{
+    transform:rotate(360deg);
+  }
+}
+
+/* ============================================================
+   TOAST
+============================================================ */
+
+.toast{
+  position:fixed;
+  right:15px;
+  bottom:15px;
+  padding:12px 18px;
+  border-radius:12px;
+  color:#fff;
+  font-weight:700;
+  display:none;
+  z-index:9999;
+}
+
+.toast.ok{
+  background:var(--ok);
+}
+
+.toast.err{
+  background:var(--err);
+}
+
+</style>
+
+
+<!-- ===================== TEMA INSTITUCIONAL SIGED (igual a la plataforma) ===================== -->
+<style id="siged-tema">
+:root{
+  --c1:#1E4A63; --c2:#029CDC;
+  --az:#15374b; --az2:#1E4A63; --cel:#029CDC; --oro:#c8a24a;
+  --bg:#f2f5f8; --borde:#dbe3ea; --txt:#1d2b36; --txt2:#5b6b78;
+  --ok:#1b7f4f; --err:#b3261e;
+  --sombra:0 1px 2px rgba(16,40,58,.06),0 4px 14px rgba(16,40,58,.06);
+  --sombra2:0 2px 4px rgba(16,40,58,.08),0 10px 26px rgba(16,40,58,.12);
+}
+html,body{background:var(--bg)!important;}
+body{color:var(--txt);font-family:'Lato',sans-serif;font-size:15px;line-height:1.45;}
+body *{font-family:inherit;}
+
+/* ---------- Franja y pie institucional ---------- */
+.inst-strip{
+  display:flex;justify-content:space-between;gap:12px;
+  background:var(--az);color:#cfdde6;font-size:12px;letter-spacing:.04em;text-transform:uppercase;padding:6px 24px;
+}
+.inst-strip .f{text-transform:none;letter-spacing:0;}
+.inst-footer{margin-top:28px;padding:16px 24px;text-align:center;color:var(--txt2);font-size:12.5px;
+  border-top:1px solid var(--borde);background:#fff;}
+.inst-footer b{color:var(--az);}
+
+/* ---------- Encabezados de cada página ---------- */
+body > header, body > .header, #header, .siged-cab{
+  background:#fff!important;color:var(--txt)!important;
+  border-bottom:1px solid var(--borde)!important;position:relative;
+  box-shadow:0 1px 0 rgba(0,0,0,.02);
+}
+body > header::after, body > .header::after, .siged-cab::after{
+  content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;
+  background:linear-gradient(90deg,var(--az2) 0 60%,var(--cel) 60% 85%,var(--oro) 85% 100%);
+}
+body > header h1, body > .header h1, body > .header div[style*="font-size:20px"], #header h1{
+  color:var(--az)!important;font-weight:700;font-size:19px!important;
+}
+body > header p, body > .header div[style*="font-size:13px"]{color:var(--txt2)!important;opacity:1!important;}
+body > header img, body > .header img{
+  height:50px!important;width:50px!important;object-fit:contain;border-radius:50%!important;
+  background:#fff!important;padding:3px!important;border:1px solid var(--borde);
+}
+.sep{display:none;}
+
+/* ---------- Tarjetas ---------- */
+.card, .modulo-content, .menu-card, .blockGroup{
+  border-radius:12px!important;border:1px solid var(--borde);box-shadow:var(--sombra)!important;
+}
+.card{background:#fff;}
+h1,h2,h3{color:var(--az);}
+
+/* ---------- Campos ---------- */
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=button]):not([type=submit]),
+select, textarea{
+  border:1px solid #c9d6df!important;border-radius:8px!important;background:#fff;color:var(--txt);
+  font-size:14.5px;min-height:40px;
+}
+select[multiple]{min-height:96px;}
+textarea{min-height:80px;}
+input:focus, select:focus, textarea:focus{
+  outline:none!important;border-color:var(--cel)!important;box-shadow:0 0 0 3px rgba(2,156,220,.18)!important;
+}
+label{color:var(--az2);font-weight:700;font-size:13.5px;}
+input[type=checkbox], input[type=radio]{accent-color:var(--az2);}
+
+/* ---------- Botones ---------- */
+button{
+  border-radius:8px!important;font-weight:700;font-size:14px;cursor:pointer;
+  min-height:40px;transition:filter .15s, box-shadow .15s, background .15s;
+}
+button:hover:not(:disabled){filter:brightness(1.08);}
+button:active:not(:disabled){transform:scale(.98);}
+button:disabled{opacity:.5;cursor:not-allowed;}
+button:focus-visible{outline:3px solid #ffb300;outline-offset:2px;}
+
+/* ---------- Tablas ---------- */
+table{border-collapse:collapse;}
+thead th{background:var(--az2)!important;color:#fff!important;font-weight:700;}
+tbody tr:nth-child(even) td{background-color:#f7fafc;}
+tbody tr:hover td{background-color:#eef6fb;}
+td, th{border-color:#e3e9ee;}
+.table-wrap, .tabla-wrap, #tablaContainer{border-radius:10px;border:1px solid var(--borde);}
+
+/* ---------- Modales, avisos y carga ---------- */
+.modal-content, #modal, #modal .box, #confirmModal, #errorModal, #docenteModal, #secModal{
+  border-radius:12px!important;box-shadow:var(--sombra2)!important;
+}
+#toast, .toast{border-radius:8px!important;box-shadow:var(--sombra2)!important;font-weight:700;}
+.toast.ok, #toast.ok, .toast-ok{background:var(--ok)!important;}
+.toast.err, #toast.err, .toast-err{background:var(--err)!important;}
+
+/* ---------- Íconos de línea en tarjetas de menú ---------- */
+.mc-ico{flex:0 0 46px;width:46px;height:46px;border-radius:10px;background:#e9f2f7;color:var(--az2);
+  display:inline-flex;align-items:center;justify-content:center;font-size:22px;line-height:0;}
+.mc-ico svg{width:1.1em;height:1.1em;}
+.menu-card h3{display:flex!important;align-items:center;gap:12px;color:var(--az)!important;font-size:17px!important;}
+.menu-card{border-left:4px solid var(--az2)!important;padding:18px!important;}
+.menu-card:hover{transform:none!important;border-left-color:var(--cel)!important;box-shadow:var(--sombra2)!important;}
+.menu-card:hover .mc-ico{background:var(--az2);color:#fff;}
+
+@media (max-width:640px){
+  .inst-strip{font-size:10.5px;justify-content:center;padding:6px 12px;}
+  .inst-strip .f{display:none;}
+}
+@media print{ .inst-strip,.inst-footer{display:none!important;} }
+
+input, select, textarea, button{box-sizing:border-box;}
+.btn-primary, .btn-primary-action, .btn, .aceptar{background:var(--az2)!important;color:#fff!important;border:1px solid var(--az2)!important;}
+.btn-secondary-action, .btn-clean, .btn-secondary, .btn3, .btn-sec, .cancelar, .boton-secundario{
+  background:#fff!important;color:var(--az2)!important;border:1px solid var(--borde)!important;box-shadow:none!important;}
+.btn2{background:var(--cel)!important;color:#fff!important;border:1px solid var(--cel)!important;}
+.btn-delete, .btn-danger, .btnDanger{background:var(--err)!important;color:#fff!important;}
+.btn-ok, .btn-guardar, .boton-pdf{background:var(--ok)!important;color:#fff!important;}
+
+.siged-cab{display:flex;align-items:center;gap:14px;padding:14px 20px;border-radius:12px;margin-bottom:18px;border:1px solid var(--borde)!important;overflow:hidden;}
+.siged-cab img{width:48px;height:48px;object-fit:contain;border-radius:50%;border:1px solid var(--borde);padding:3px;background:#fff;}
+.siged-cab h1{margin:0!important;font-size:20px!important;color:var(--az)!important;}
+.siged-cab p{margin:2px 0 0!important;color:var(--txt2)!important;font-size:13.5px;}
+
+.topNav{border-bottom:1px solid var(--borde)!important;padding:10px 24px!important;}
+.navBtn{border-radius:8px!important;background:#fff!important;color:var(--az2)!important;border:1px solid var(--borde)!important;}
+.navBtn.active{background:var(--az2)!important;color:#fff!important;border-color:var(--az2)!important;box-shadow:none!important;}
+
+body > header{padding:12px 24px!important;}
+body > header h1, body > header p{margin:0;}
+.card h2{color:var(--az)!important;font-size:18px;}
+label{color:var(--az2)!important;font-size:12.5px!important;}
+.anaWrap{border-color:var(--borde)!important;border-radius:10px!important;}
+.anaTable select, .anaTable input{min-height:36px;font-size:13.5px;}
+.tableNotas .btn2{min-height:32px;padding:4px 14px;}
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+<img src="../img/escudo.png" alt="Escudo">
+<div>
+<h1>Observación pedagógica de clases</h1>
+<p>Sistema de Gestión Docente · Escuela Provincial N° 7733</p>
+</div>
+
+</header>
+
+<div class="sep"></div>
+
+<div class="topNav">
+
+  <button
+    id="btnFormulario"
+    class="navBtn active"
+    onclick="mostrarFormulario()">
+    Nueva Observación
+  </button>
+
+  <button
+    id="btnHistorico"
+    class="navBtn"
+    onclick="mostrarHistorico()">
+    Consulta Histórica
+  </button>
+
+</div>
+
+<div class="container">
+
+  <!-- =======================================
+       FORMULARIO
+  ======================================= -->
+
+  <div id="vistaFormulario">
+
+    <div class="card">
+
+      <h2>Datos Generales</h2>
+
+      <div class="grid">
+
+        <!-- CURSO -->
+
+        <div class="field">
+
+          <label>Curso</label>
+
+          <select
+            id="curso"
+            onchange="cargarAsignaturas()">
+
+            <option value="">
+              Seleccione
+            </option>
+
+          </select>
+
+        </div>
+
+        <!-- ESPACIO CURRICULAR -->
+
+        <div class="field">
+
+          <label>Espacio Curricular</label>
+
+          <select
+            id="espacio"
+            onchange="cargarDocentes()">
+
+            <option value="">
+              Seleccione
+            </option>
+
+          </select>
+
+        </div>
+
+        <!-- DOCENTE -->
+
+        <div class="field">
+
+          <label>Docente</label>
+
+          <select id="docente">
+
+            <option value="">
+              Seleccione
+            </option>
+
+          </select>
+
+        </div>
+
+        <!-- FECHA -->
+
+        <div class="field">
+
+          <label>Fecha de Observación</label>
+
+          <input
+            type="date"
+            id="fecha">
+
+        </div>
+
+        <!-- OBSERVADOR -->
+
+        <div class="field-full">
+
+          <label>Observador/a</label>
+
+          <input id="observador">
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- PLANIFICACIÓN -->
+
+    <div class="card">
+
+      <h2>
+        Programa – Planificación / Desarrollo Áulico
+      </h2>
+
+      <div class="anaWrap">
+
+        <table class="anaTable">
+
+          <thead>
+
+            <tr>
+              <th class="colIndicador">Indicador</th>
+              <th class="colValor">Valoración</th>
+              <th class="colObs">Evidencias observadas</th>
+            </tr>
+
+          </thead>
+
+          <tbody id="tblPlanificacion"></tbody>
+
+        </table>
+
+      </div>
+
+    </div>
+
+    <!-- ENSEÑANZA -->
+
+    <div class="card">
+
+      <h2>
+        Propuesta de Enseñanza
+      </h2>
+
+      <div class="anaWrap">
+
+        <table class="anaTable">
+
+          <thead>
+
+            <tr>
+              <th>Indicador</th>
+              <th>Valoración</th>
+              <th>Evidencias observadas</th>
+            </tr>
+
+          </thead>
+
+          <tbody id="tblEnsenanza"></tbody>
+
+        </table>
+
+      </div>
+
+    </div>
+
+    <!-- ESTUDIANTES -->
+
+    <div class="card">
+
+      <h2>
+        En relación con el Grupo de Estudiantes
+      </h2>
+
+      <div class="anaWrap">
+
+        <table class="anaTable">
+
+          <thead>
+
+            <tr>
+              <th>Indicador</th>
+              <th>Valoración</th>
+              <th>Evidencias observadas</th>
+            </tr>
+
+          </thead>
+
+          <tbody id="tblEstudiantes"></tbody>
+
+        </table>
+
+      </div>
+
+    </div>
+
+    <!-- CLIMA -->
+
+    <div class="card">
+
+      <h2>
+        Clima Áulico
+      </h2>
+
+      <div class="anaWrap">
+
+        <table class="anaTable">
+
+          <thead>
+
+            <tr>
+              <th>Indicador</th>
+              <th>Valoración</th>
+              <th>Evidencias observadas</th>
+            </tr>
+
+          </thead>
+
+          <tbody id="tblClima"></tbody>
+
+        </table>
+
+      </div>
+
+    </div>
+
+    <!-- SÍNTESIS -->
+
+    <div class="card">
+
+      <h2>
+        Síntesis de la Observación
+      </h2>
+
+      <label>
+        Fortalezas observadas
+      </label>
+
+      <textarea id="fortalezas"></textarea>
+
+      <label>
+        Aspectos a fortalecer
+      </label>
+
+      <textarea id="aspectos"></textarea>
+
+      <label>
+        Acuerdos y orientaciones para la mejora
+      </label>
+
+      <textarea id="acuerdos"></textarea>
+
+    </div>
+
+    <div class="actions">
+
+      <button
+        class="btn"
+        onclick="guardarObservacionWeb()">
+        Guardar
+      </button>
+
+      <button
+        class="btn2"
+        onclick="exportarPDF()">
+        Exportar PDF
+      </button>
+
+      <button
+        class="btn3"
+        onclick="limpiarFormulario()">
+        Limpiar
+      </button>
+
+    </div>
+
+  </div>
+
+  <!-- ================= HISTÓRICO ================= -->
+<div id="vistaHistorico" style="display:none;">
+
+  <div class="card">
+
+    <h2>Consulta Histórica</h2>
+
+    <div class="tableWrap">
+
+      <table class="tableNotas">
+
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Docente</th>
+            <th>Espacio</th>
+            <th>Curso</th>
+            <th>Observador</th>
+            <th>Acción</th>
+          </tr>
+        </thead>
+
+        <tbody id="tblHistorico"></tbody>
+
+      </table>
+
+    </div>
+
+  </div>
+
+</div>
+  <!-- FIN vistaFormulario -->
+
+<div id="spinnerOverlay">
+<div class="loader"></div>
+</div>
+
+<div
+id="toast"
+class="toast">
+</div>
+
+<script>
+let INDICADORES = {
+  planificacion: [],
+  ensenanza: [],
+  estudiantes: [],
+  clima: []
+};
+
+let indicadoresCargados = false;
+
+let observacionActualId = '';
+let modoEdicion = false;
+
+window.addEventListener('load', inicializar);
+
+function inicializar(){
+
+  cargarIndicadores();
+
+  cargarCursos();
+
+}
+
+function cargarIndicadores(){
+
+  spinner(true);
+
+  google.script.run
+
+    .withSuccessHandler(data => {
+
+      INDICADORES =
+        data || {
+          planificacion: [],
+          ensenanza: [],
+          estudiantes: [],
+          clima: []
+        };
+
+
+      renderTabla(
+        'tblPlanificacion',
+        INDICADORES.planificacion,
+        'pla'
+      );
+
+
+      renderTabla(
+        'tblEnsenanza',
+        INDICADORES.ensenanza,
+        'ens'
+      );
+
+
+      renderTabla(
+        'tblEstudiantes',
+        INDICADORES.estudiantes,
+        'est'
+      );
+
+
+      renderTabla(
+        'tblClima',
+        INDICADORES.clima,
+        'cli'
+      );
+
+
+      indicadoresCargados = true;
+
+      spinner(false);
+
+
+      console.log(
+        'Indicadores cargados correctamente.'
+      );
+
+    })
+
+    .withFailureHandler(err => {
+
+      indicadoresCargados = false;
+
+      spinner(false);
+
+      toast(
+        err.message,
+        'err'
+      );
+
+    })
+
+    .obtenerIndicadores();
+
+}
+
+function tablasIndicadoresCargadas(){
+
+  return (
+
+    document.querySelector(
+      '#tblPlanificacion select[id^="pla_v_"]'
+    ) !== null
+
+    &&
+
+    document.querySelector(
+      '#tblEnsenanza select[id^="ens_v_"]'
+    ) !== null
+
+    &&
+
+    document.querySelector(
+      '#tblEstudiantes select[id^="est_v_"]'
+    ) !== null
+
+    &&
+
+    document.querySelector(
+      '#tblClima select[id^="cli_v_"]'
+    ) !== null
+
+  );
+
+}
+/* ==========================================================
+   TABLAS
+========================================================== */
+
+function renderTabla(
+  id,
+  lista,
+  prefijo
+){
+
+  const tbody =
+    document.getElementById(id);
+
+  if(!tbody){
+    return;
+  }
+
+  let html = '';
+
+  lista.forEach((txt, i) => {
+
+    html += `
+
+      <tr>
+
+        <td>
+          ${escapeHtml(txt)}
+        </td>
+
+        <td>
+
+          <select
+            id="${prefijo}_v_${i}"
+          >
+
+            <option value="">
+              Seleccione
+            </option>
+
+            <option value="4">
+              Logrado
+            </option>
+
+            <option value="3">
+              Adecuado
+            </option>
+
+            <option value="2">
+              En proceso
+            </option>
+
+            <option value="1">
+              Requiere fortalecimiento
+            </option>
+
+            <option value="0">
+              No se evidencia
+            </option>
+
+          </select>
+
+        </td>
+
+        <td>
+
+          <input
+            id="${prefijo}_o_${i}"
+            placeholder="Evidencias observadas"
+          >
+
+        </td>
+
+      </tr>
+
+    `;
+
+  });
+
+  tbody.innerHTML = html;
+
+}
+/* ==========================================================
+   RECOLECTAR
+========================================================== */
+
+function recolectarFormulario(){
+
+ return {
+
+ docente:
+ document.getElementById('docente').value,
+
+ espacio:
+ document.getElementById('espacio').value,
+
+ curso:
+ document.getElementById('curso').value,
+
+ fecha:
+ document.getElementById('fecha').value,
+
+ observador:
+ document.getElementById('observador').value,
+
+ fortalezas:
+ document.getElementById('fortalezas').value,
+
+ aspectos:
+ document.getElementById('aspectos').value,
+
+ acuerdos:
+ document.getElementById('acuerdos').value,
+
+ planificacion:
+ obtenerDimension(
+   INDICADORES.planificacion,
+   'pla'
+ ),
+
+ ensenanza:
+ obtenerDimension(
+   INDICADORES.ensenanza,
+   'ens'
+ ),
+
+ estudiantes:
+ obtenerDimension(
+   INDICADORES.estudiantes,
+   'est'
+ ),
+
+ clima:
+ obtenerDimension(
+   INDICADORES.clima,
+   'cli'
+ )
+
+ };
+
+}
+
+
+function obtenerDimension(
+ lista,
+ prefijo
+){
+
+ return lista.map((txt,i)=>({
+
+   indicador:txt,
+
+   valoracion:
+   document.getElementById(
+   `${prefijo}_v_${i}`
+   ).value,
+
+   evidencia:
+   document.getElementById(
+   `${prefijo}_o_${i}`
+   ).value
+
+ }));
+
+}
+
+/* ==========================================================
+   GUARDAR / ACTUALIZAR OBSERVACIÓN
+========================================================== */
+function guardarObservacionWeb() {
+
+  const datos = recolectarFormulario();
+
+  if (!datos.docente) {
+    toast('Ingrese docente', 'err');
+    return;
+  }
+
+  const idEdicion = String(
+    observacionActualId ||
+    window.observacionActualId ||
+    ''
+  ).trim();
+
+  const esActualizacion = idEdicion !== '';
+
+  if (esActualizacion) {
+    datos.id = idEdicion;
+  }
+
+  console.log('======================================');
+
+  console.log(
+    esActualizacion
+      ? 'ACTUALIZANDO OBSERVACIÓN EXISTENTE'
+      : 'CREANDO NUEVA OBSERVACIÓN'
+  );
+
+  console.log(
+    'ID:',
+    esActualizacion ? idEdicion : '(nuevo)'
+  );
+
+  console.log('======================================');
+
+  spinner(true);
+
+  const llamada = google.script.run
+
+    .withSuccessHandler(function(resp) {
+
+      spinner(false);
+
+      if (!resp || !resp.ok) {
+
+        toast(
+          esActualizacion
+            ? 'No se pudo actualizar la observación.'
+            : 'No se pudo guardar la observación.',
+          'err'
+        );
+
+        return;
+      }
+
+      console.log(
+        esActualizacion
+          ? 'Observación actualizada correctamente.'
+          : 'Observación guardada correctamente.',
+        resp
+      );
+
+      /*
+       * LIMPIAR FORMULARIO
+       * Después de guardar o actualizar
+       */
+      limpiarFormulario();
+
+      toast(
+        esActualizacion
+          ? 'Observación actualizada correctamente.'
+          : 'Observación guardada correctamente.',
+        'ok'
+      );
+
+    })
+
+    .withFailureHandler(function(error) {
+
+      spinner(false);
+
+      console.error(
+        'Error al guardar/actualizar:',
+        error
+      );
+
+      toast(
+        error && error.message
+          ? error.message
+          : 'Error al guardar la observación.',
+        'err'
+      );
+
+    });
+
+  /*
+   * AQUÍ ESTÁ LA DIFERENCIA CLAVE
+   */
+
+  if (esActualizacion) {
+
+    llamada.actualizarObservacion(datos);
+
+  } else {
+
+    llamada.guardarObservacion(datos);
+
+  }
+}
+
+/* ==========================================================
+   BOTÓN GUARDAR / ACTUALIZAR
+========================================================== */
+
+function actualizarBotonGuardar(){
+
+  const boton =
+    document.querySelector(
+      'button[onclick="guardarObservacionWeb()"]'
+    );
+
+  if(!boton){
+    return;
+  }
+
+  if(
+    modoEdicion &&
+    observacionActualId
+  ){
+
+    boton.textContent =
+      'Actualizar observación';
+
+    boton.title =
+      'Actualizar la observación existente';
+
+  }else{
+
+    boton.textContent =
+      'Guardar';
+
+    boton.title =
+      'Guardar nueva observación';
+
+  }
+
+}
+/* ==========================================================
+   PDF
+========================================================== */
+
+function exportarPDF(){
+
+  const datos =
+    recolectarFormulario();
+
+  spinner(true);
+
+  google.script.run
+
+    .withSuccessHandler(resp => {
+
+      spinner(false);
+
+      const bytes =
+        atob(resp.contenido);
+
+      const array =
+        new Uint8Array(
+          [...bytes].map(
+            c => c.charCodeAt(0)
+          )
+        );
+
+      const blob =
+        new Blob(
+          [array],
+          {type:'application/pdf'}
+        );
+
+      const url =
+        URL.createObjectURL(blob);
+
+      const a =
+        document.createElement('a');
+
+      a.href = url;
+      a.download = resp.nombre;
+
+      document.body.appendChild(a);
+
+      a.click();
+
+      a.remove();
+
+      URL.revokeObjectURL(url);
+
+    })
+
+    .withFailureHandler(err => {
+
+      spinner(false);
+
+      toast(
+        err.message,
+        'err'
+      );
+
+    })
+
+    .generarPdf(datos);
+
+}
+
+function mostrarFormulario() {
+
+  document.getElementById(
+    'vistaFormulario'
+  ).style.display = 'block';
+
+  document.getElementById(
+    'vistaHistorico'
+  ).style.display = 'none';
+
+  document
+    .querySelectorAll('.navBtn')
+    .forEach(function(btn) {
+
+      btn.classList.remove('active');
+
+    });
+
+  const btn =
+    document.getElementById(
+      'btnFormulario'
+    );
+
+  if (btn) {
+    btn.classList.add('active');
+  }
+
+}
+
+/* ==========================================================
+   CONSULTA HISTÓRICA
+========================================================== */
+
+function cargarHistorico(){
+
+  spinner(true);
+
+  google.script.run
+
+    .withSuccessHandler(datos => {
+
+      console.log(
+        '======================================'
+      );
+
+      console.log(
+        'RESPUESTA listarObservaciones'
+      );
+
+      console.log(datos);
+
+      console.log(
+        '======================================'
+      );
+
+      try {
+
+        renderHistorico(
+          Array.isArray(datos)
+            ? datos
+            : []
+        );
+
+      } catch(error) {
+
+        console.error(
+          'Error renderizando histórico:',
+          error
+        );
+
+        toast(
+          'Error al mostrar los registros: ' +
+          error.message,
+          'err'
+        );
+
+      } finally {
+
+        spinner(false);
+
+      }
+
+    })
+
+    .withFailureHandler(err => {
+
+      console.error(
+        'Error listarObservaciones:',
+        err
+      );
+
+      spinner(false);
+
+      toast(
+        err && err.message
+          ? err.message
+          : 'Error al cargar el histórico',
+        'err'
+      );
+
+    })
+
+    .listarObservaciones();
+
+}
+
+
+/* ==========================================================
+   RENDER HISTÓRICO
+========================================================== */
+
+function renderHistorico(datos) {
+
+  const tbody =
+    document.getElementById('tblHistorico');
+
+  if (!tbody) {
+    console.error('No existe #tblHistorico');
+    return;
+  }
+
+  if (!Array.isArray(datos)) {
+    datos = [];
+  }
+
+  if (datos.length === 0) {
+
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="6"
+            style="text-align:center;padding:20px;">
+          No se encontraron registros
+        </td>
+      </tr>
+    `;
+
+    return;
+  }
+
+  let html = '';
+
+  datos.forEach(function(r) {
+
+    const id =
+      r.id ||
+      r.ID ||
+      r.idObservacion ||
+      r.ID_OBSERVACION ||
+      r.fila ||
+      '';
+
+    const fecha =
+      r.fechaObservacion ||
+      r.fecha ||
+      r.FECHA ||
+      '';
+
+    const docente =
+      r.docente ||
+      r.DOCENTE ||
+      '';
+
+    const espacio =
+      r.espacio ||
+      r.espacioCurricular ||
+      r.ESPACIO ||
+      '';
+
+    const curso =
+      r.curso ||
+      r.CURSO ||
+      '';
+
+    const observador =
+      r.observador ||
+      r.OBSERVADOR ||
+      '';
+
+    if (!id) {
+      console.warn(
+        'Registro sin ID:',
+        r
+      );
+      return;
+    }
+
+    html += `
+      <tr>
+
+        <td>
+          ${escapeHtml(
+            formatearFecha(fecha)
+          )}
+        </td>
+
+        <td>
+          ${escapeHtml(docente)}
+        </td>
+
+        <td>
+          ${escapeHtml(espacio)}
+        </td>
+
+        <td>
+          ${escapeHtml(curso)}
+        </td>
+
+        <td>
+          ${escapeHtml(observador)}
+        </td>
+
+        <td>
+
+          <button
+            class="btn2 btnVerRegistro"
+            type="button"
+            data-id="${escapeHtml(String(id))}">
+            Ver
+          </button>
+
+        </td>
+
+      </tr>
+    `;
+  });
+
+  tbody.innerHTML = html;
+
+  /*
+   * Asignamos los eventos DESPUÉS de crear
+   * los botones.
+   */
+
+  const botones =
+    tbody.querySelectorAll(
+      '.btnVerRegistro'
+    );
+
+  botones.forEach(function(boton) {
+
+    boton.addEventListener(
+      'click',
+      function() {
+
+        const id =
+          this.getAttribute('data-id');
+
+        console.log(
+          'ID seleccionado:',
+          id
+        );
+
+        verRegistro(id);
+
+      }
+    );
+
+  });
+
+}
+/* ==========================================================
+   VER REGISTRO
+========================================================== */
+
+function verRegistro(id) {
+
+  if (!id) {
+
+    toast(
+      'ID de observación inválido.',
+      'err'
+    );
+
+    return;
+  }
+
+  console.log(
+    '======================================'
+  );
+
+  console.log(
+    'VER REGISTRO'
+  );
+
+  console.log(
+    'ID:',
+    id
+  );
+
+  console.log(
+    '======================================'
+  );
+
+  spinner(true);
+
+  google.script.run
+
+    .withSuccessHandler(function(data) {
+
+      try {
+
+        console.log(
+          'Respuesta obtenerObservacion:',
+          data
+        );
+
+        if (!data) {
+
+          throw new Error(
+            'No se encontró el registro solicitado.'
+          );
+
+        }
+
+        /*
+         * Cargar todos los datos recuperados
+         * dentro del formulario.
+         */
+
+        cargarRegistroEnFormulario(data);
+
+        /*
+         * Mostrar el formulario.
+         */
+
+        mostrarFormulario();
+
+        toast(
+          'Registro cargado correctamente.',
+          'ok'
+        );
+
+      } catch (error) {
+
+        console.error(
+          'Error cargando registro:',
+          error
+        );
+
+        toast(
+          error.message ||
+          'Error al cargar el registro.',
+          'err'
+        );
+
+      } finally {
+
+        spinner(false);
+
+      }
+
+    })
+
+    .withFailureHandler(function(err) {
+
+      console.error(
+        'Error obtenerObservacion:',
+        err
+      );
+
+      spinner(false);
+
+      toast(
+        err && err.message
+          ? err.message
+          : 'Error al obtener el registro.',
+        'err'
+      );
+
+    })
+
+    .obtenerObservacion(String(id));
+
+}
+/* ==========================================================
+   CARGAR REGISTRO EN EL FORMULARIO
+========================================================== */
+
+function cargarRegistroEnFormulario(data){
+
+  console.log(
+    '======================================'
+  );
+
+  console.log(
+    'CARGANDO REGISTRO EN FORMULARIO'
+  );
+
+  console.log(data);
+
+  console.log(
+    '======================================'
+  );
+
+
+  if(!data){
+
+    throw new Error(
+      'No se recibió información del registro.'
+    );
+
+  }
+
+
+  /* ========================================================
+     DATOS GENERALES
+  ======================================================== */
+
+  const curso =
+    data.curso || '';
+
+  const espacio =
+    data.espacio || '';
+
+  const docente =
+    data.docente || '';
+
+  const fecha =
+    data.fecha || '';
+
+  const observador =
+    data.observador || '';
+
+
+  /* ========================================================
+     CURSO
+  ======================================================== */
+
+  const selCurso =
+    document.getElementById('curso');
+
+  if(selCurso){
+
+    selCurso.value =
+      curso;
+
+  }
+
+
+  /* ========================================================
+     ESPACIO CURRICULAR
+  ======================================================== */
+
+  const selEspacio =
+    document.getElementById('espacio');
+
+  if(selEspacio){
+
+    selEspacio.innerHTML =
+      '<option value="">Seleccione</option>';
+
+    if(espacio){
+
+      const option =
+        document.createElement('option');
+
+      option.value =
+        espacio;
+
+      option.textContent =
+        espacio;
+
+      selEspacio.appendChild(
+        option
+      );
+
+      selEspacio.value =
+        espacio;
+
+    }
+
+  }
+
+
+  /* ========================================================
+     DOCENTE
+  ======================================================== */
+
+  const selDocente =
+    document.getElementById('docente');
+
+  if(selDocente){
+
+    selDocente.innerHTML =
+      '<option value="">Seleccione</option>';
+
+    if(docente){
+
+      const option =
+        document.createElement('option');
+
+      option.value =
+        docente;
+
+      option.textContent =
+        docente;
+
+      selDocente.appendChild(
+        option
+      );
+
+      selDocente.value =
+        docente;
+
+    }
+
+  }
+
+
+  /* ========================================================
+     FECHA
+  ======================================================== */
+
+  const inputFecha =
+    document.getElementById('fecha');
+
+  if(inputFecha){
+
+    inputFecha.value =
+      convertirFechaInput(fecha);
+
+  }
+
+
+  /* ========================================================
+     OBSERVADOR
+  ======================================================== */
+
+  const inputObservador =
+    document.getElementById('observador');
+
+  if(inputObservador){
+
+    inputObservador.value =
+      observador;
+
+  }
+
+
+  /* ========================================================
+     SÍNTESIS
+  ======================================================== */
+
+  const inputFortalezas =
+    document.getElementById(
+      'fortalezas'
+    );
+
+  if(inputFortalezas){
+
+    inputFortalezas.value =
+      data.fortalezas || '';
+
+  }
+
+
+  const inputAspectos =
+    document.getElementById(
+      'aspectos'
+    );
+
+  if(inputAspectos){
+
+    inputAspectos.value =
+      data.aspectos || '';
+
+  }
+
+
+  const inputAcuerdos =
+    document.getElementById(
+      'acuerdos'
+    );
+
+  if(inputAcuerdos){
+
+    inputAcuerdos.value =
+      data.acuerdos || '';
+
+  }
+
+
+  /* ========================================================
+     DIMENSIONES
+  ======================================================== */
+
+  cargarDimensionRegistro(
+    data.planificacion,
+    'pla'
+  );
+
+
+  cargarDimensionRegistro(
+    data.ensenanza,
+    'ens'
+  );
+
+
+  cargarDimensionRegistro(
+    data.estudiantes,
+    'est'
+  );
+
+
+  cargarDimensionRegistro(
+    data.clima,
+    'cli'
+  );
+
+
+  /* ========================================================
+     ID DEL REGISTRO ACTUAL
+  ======================================================== */
+
+  window.observacionActualId = String(data.id || '');
+
+modoEdicion = !!window.observacionActualId;
+
+actualizarBotonGuardar();
+
+console.log(
+  'Observación actual:',
+  window.observacionActualId
+);
+
+console.log(
+  'Modo edición:',
+  modoEdicion
+);
+
+}
+
+function actualizarBotonGuardar() {
+
+  const boton = document.querySelector(
+    'button[onclick="guardarObservacionWeb()"]'
+  );
+
+  if (!boton) {
+    console.warn('No se encontró el botón Guardar.');
+    return;
+  }
+
+  if (modoEdicion && observacionActualId) {
+
+    boton.textContent = 'Actualizar observación';
+    boton.title = 'Actualizar la observación existente';
+
+    console.log(
+      'Botón cambiado a: Actualizar observación'
+    );
+
+  } else {
+
+    boton.textContent = 'Guardar';
+    boton.title = 'Guardar nueva observación';
+
+    console.log(
+      'Botón cambiado a: Guardar'
+    );
+  }
+}
+/* ==========================================================
+   CARGAR UNA DIMENSIÓN
+========================================================== */
+
+function cargarDimensionRegistro(
+  registros,
+  prefijo
+){
+
+  if(!Array.isArray(registros)){
+
+    console.warn(
+      'Dimensión inválida:',
+      prefijo,
+      registros
+    );
+
+    return;
+
+  }
+
+
+  console.log(
+    'Cargando dimensión:',
+    prefijo,
+    'Cantidad:',
+    registros.length
+  );
+
+
+  registros.forEach((item, i) => {
+
+    if(!item){
+      return;
+    }
+
+
+    /* ======================================================
+       VALORACIÓN
+    ====================================================== */
+
+    const select =
+      document.getElementById(
+        `${prefijo}_v_${i}`
+      );
+
+
+    if(select){
+
+      select.value =
+        item.valoracion !== undefined &&
+        item.valoracion !== null
+          ? String(item.valoracion)
+          : '';
+
+    }else{
+
+      console.warn(
+        'No existe select:',
+        `${prefijo}_v_${i}`
+      );
+
+    }
+
+
+    /* ======================================================
+       EVIDENCIA
+    ====================================================== */
+
+    const input =
+      document.getElementById(
+        `${prefijo}_o_${i}`
+      );
+
+
+    if(input){
+
+      input.value =
+        item.evidencia || '';
+
+    }else{
+
+      console.warn(
+        'No existe input:',
+        `${prefijo}_o_${i}`
+      );
+
+    }
+
+  });
+
+}
+/* ==========================================================
+   OBTENER PROPIEDAD SEGURA
+========================================================== */
+
+function obtenerPropiedad(
+  obj,
+  nombres
+){
+
+  if(
+    !obj ||
+    typeof obj !== 'object'
+  ){
+    return null;
+  }
+
+
+  for(
+    const nombre of nombres
+  ){
+
+    if(
+      Object.prototype.hasOwnProperty.call(
+        obj,
+        nombre
+      )
+    ){
+
+      return obj[nombre];
+
+    }
+
+  }
+
+
+  /*
+   * Búsqueda tolerante a mayúsculas/minúsculas
+   * y acentos.
+   */
+
+  const claves =
+    Object.keys(obj);
+
+
+  for(
+    const nombre of nombres
+  ){
+
+    const buscada =
+      normalizarClave(nombre);
+
+    const encontrada =
+      claves.find(
+        k =>
+          normalizarClave(k) === buscada
+      );
+
+    if(encontrada){
+
+      return obj[encontrada];
+
+    }
+
+  }
+
+
+  return null;
+
+}
+
+
+/* ==========================================================
+   NORMALIZAR CLAVE
+========================================================== */
+
+function normalizarClave(valor){
+
+  return String(valor || '')
+    .normalize('NFD')
+    .replace(
+      /[\u0300-\u036f]/g,
+      ''
+    )
+    .toLowerCase()
+    .replace(
+      /[^a-z0-9]/g,
+      ''
+    );
+
+}
+
+
+/* ==========================================================
+   FECHA PARA INPUT TYPE DATE
+========================================================== */
+
+function convertirFechaInput(valor){
+
+  if(!valor){
+    return '';
+  }
+
+
+  const texto =
+    String(valor).trim();
+
+
+  /* YYYY-MM-DD */
+
+  if(
+    /^\d{4}-\d{2}-\d{2}$/.test(texto)
+  ){
+
+    return texto;
+
+  }
+
+
+  /* DD/MM/YYYY */
+
+  const match =
+    texto.match(
+      /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/
+    );
+
+
+  if(match){
+
+    return (
+      match[3] +
+      '-' +
+      String(match[2]).padStart(2,'0') +
+      '-' +
+      String(match[1]).padStart(2,'0')
+    );
+
+  }
+
+
+  return '';
+
+}
+/* ==========================================================
+   ESCAPE HTML
+========================================================== */
+
+function escapeHtml(valor){
+
+  if(
+    valor === null ||
+    valor === undefined
+  ){
+    return '';
+  }
+
+  return String(valor)
+    .replace(
+      /&/g,
+      '&amp;'
+    )
+    .replace(
+      /</g,
+      '&lt;'
+    )
+    .replace(
+      />/g,
+      '&gt;'
+    )
+    .replace(
+      /"/g,
+      '&quot;'
+    )
+    .replace(
+      /'/g,
+      '&#039;'
+    );
+
+}
+
+
+/* ==========================================================
+   BUSCAR HISTÓRICO
+========================================================== */
+
+function buscarHistorico(){
+
+  const input =
+    document.getElementById(
+      'txtBuscar'
+    );
+
+  const txt =
+    input
+      ? input.value.trim()
+      : '';
+
+
+  console.log(
+    'Buscando:',
+    txt
+  );
+
+
+  spinner(true);
+
+  google.script.run
+
+    .withSuccessHandler(datos => {
+
+      spinner(false);
+
+      renderHistorico(
+        Array.isArray(datos)
+          ? datos
+          : []
+      );
+
+    })
+
+    .withFailureHandler(err => {
+
+      spinner(false);
+
+      toast(
+        err && err.message
+          ? err.message
+          : 'Error en la búsqueda',
+        'err'
+      );
+
+    })
+
+    .buscarObservaciones(txt);
+
+}
+
+/* ==========================================================
+   LIMPIAR FORMULARIO
+========================================================== */
+
+function limpiarFormulario(){
+
+  if(
+    !confirm(
+      '¿Limpiar formulario?'
+    )
+  ){
+    return;
+  }
+
+  document
+    .querySelectorAll(
+      'input, textarea'
+    )
+    .forEach(el => {
+
+      if(
+        el.type !== 'button'
+      ){
+
+        el.value = '';
+
+      }
+
+    });
+
+  document
+    .querySelectorAll(
+      'select'
+    )
+    .forEach(el => {
+
+      el.selectedIndex = 0;
+
+    });
+
+  /*
+   * MUY IMPORTANTE:
+   * al limpiar se abandona el modo edición.
+   */
+
+  observacionActualId = '';
+modoEdicion = false;
+
+actualizarBotonGuardar();
+
+console.log('Formulario preparado para nueva observación.');
+}
+/* ==========================================================
+   UTILIDADES
+========================================================== */
+
+function spinner(show){
+
+ document
+ .getElementById(
+ 'spinnerOverlay'
+ ).style.display =
+ show
+ ? 'flex'
+ : 'none';
+
+}
+
+
+function toast(
+ mensaje,
+ tipo='ok'
+){
+
+ const t =
+ document.getElementById(
+ 'toast'
+ );
+
+ t.className =
+ `toast ${tipo}`;
+
+ t.innerHTML =
+ mensaje;
+
+ t.style.display =
+ 'block';
+
+ setTimeout(()=>{
+
+   t.style.display =
+   'none';
+
+ },3000);
+
+}
+
+
+function formatearFecha(v){
+
+ if(!v)
+ return '';
+
+ try{
+
+   return new Date(v)
+   .toLocaleDateString(
+   'es-AR'
+   );
+
+ }
+ catch(e){
+
+   return v;
+
+ }
+
+}
+
+/*************************************************
+ * CURSOS
+ *************************************************/
+
+function cargarCursos(){
+
+ spinner(true);
+
+ google.script.run
+
+ .withSuccessHandler(cursos=>{
+
+    spinner(false);
+
+    const sel =
+      document.getElementById(
+        'curso'
+      );
+
+    sel.innerHTML =
+      '<option value="">Seleccione</option>';
+
+    cursos.forEach(c=>{
+
+      sel.innerHTML +=
+      `<option value="${c}">
+        ${c}
+      </option>`;
+
+    });
+
+ })
+
+ .withFailureHandler(err=>{
+
+    spinner(false);
+
+    toast(
+      err.message,
+      'err'
+    );
+
+ })
+
+ .obtenerCursos();
+
+}
+
+
+/*************************************************
+ * ASIGNATURAS
+ *************************************************/
+
+function cargarAsignaturas(){
+
+ const curso =
+ document.getElementById(
+ 'curso'
+ ).value;
+
+ const sel =
+ document.getElementById(
+ 'espacio'
+ );
+
+ sel.innerHTML =
+ '<option value="">Seleccione</option>';
+
+ if(!curso){
+   return;
+ }
+
+ spinner(true);
+
+ google.script.run
+
+ .withSuccessHandler(lista=>{
+
+   spinner(false);
+
+   lista.forEach(m=>{
+
+     sel.innerHTML +=
+
+     `<option value="${m}">
+        ${m}
+      </option>`;
+
+   });
+
+ })
+
+ .withFailureHandler(err=>{
+
+   spinner(false);
+
+   toast(
+     err.message,
+     'err'
+   );
+
+ })
+
+ .obtenerAsignaturasPorCurso(
+   curso
+ );
+
+}
+
+function cargarDocentes(){
+
+  const curso =
+    document.getElementById('curso').value;
+
+  const espacio =
+    document.getElementById('espacio').value;
+
+  const sel =
+    document.getElementById('docente');
+
+  sel.innerHTML =
+    '<option value="">Seleccione</option>';
+
+  if(!curso || !espacio){
+    return;
+  }
+
+  spinner(true);
+
+  google.script.run
+
+    .withSuccessHandler(lista => {
+
+      spinner(false);
+
+      lista.forEach(doc => {
+
+        sel.innerHTML += `
+          <option value="${doc}">
+            ${doc}
+          </option>
+        `;
+
+      });
+
+    })
+
+    .withFailureHandler(err => {
+
+      spinner(false);
+
+      toast(err.message,'err');
+
+    })
+
+    .obtenerDocentesPorCursoAsignatura(
+      curso,
+      espacio
+    );
+}
+
+
+function mostrarHistorico(){
+
+  document.getElementById(
+    'vistaFormulario'
+  ).style.display='none';
+
+  document.getElementById(
+    'vistaHistorico'
+  ).style.display='block';
+
+  document
+    .querySelectorAll('.navBtn')
+    .forEach(b=>b.classList.remove('active'));
+
+  document
+    .getElementById('btnHistorico')
+    .classList.add('active');
+
+  cargarHistorico();
+
+}
+</script>
+
+<!-- ===================== TEMA INSTITUCIONAL SIGED: franja, pie e íconos ===================== -->
+<script>
+(function(){
+  var P = {
+    teacher:'<rect x="2" y="3" width="20" height="13" rx="1"/><path d="M8 21l4-5 4 5M7 8h6M7 11h4"/>',
+    cap:'<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5M22 10v6"/>',
+    userplus:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>',
+    folder:'<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
+    clipboard:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M8 12h8M8 16h5"/>'
+  };
+  function svg(n){
+    return '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (P[n] || P.clipboard) + '</svg>';
+  }
+  function icono(t){
+    t = String(t || "").toLowerCase();
+    if (/nuevo/.test(t)) return "userplus";
+    if (/docente|profesor/.test(t)) return "teacher";
+    if (/documenta/.test(t)) return "folder";
+    if (/estudiante|alumno/.test(t)) return "cap";
+    return "clipboard";
+  }
+  /* Tarjetas de menú: el emoji del título pasa a ícono de línea */
+  function iconosMenu(){
+    document.querySelectorAll(".menu-card h3").forEach(function(h){
+      if (h.querySelector(".mc-ico")) return;
+      var n = Array.prototype.find.call(h.childNodes, function(x){ return x.nodeType === 3 && x.textContent.trim(); });
+      if (n){
+        try{ n.textContent = n.textContent.replace(/^\s*(?:\p{Extended_Pictographic}|️|‍|\s)+/u, ""); }catch(e){}
+      }
+      var s = document.createElement("span");
+      s.className = "mc-ico";
+      s.innerHTML = svg(icono(h.textContent));
+      h.insertBefore(s, h.firstChild);
+    });
+  }
+  function fecha(){
+    try{
+      var t = new Date().toLocaleDateString("es-AR", { weekday:"long", day:"numeric", month:"long", year:"numeric" });
+      return t.charAt(0).toUpperCase() + t.slice(1);
+    }catch(e){ return ""; }
+  }
+  function iniciar(){
+    if (!document.querySelector(".inst-strip")){
+      var f = document.createElement("div");
+      f.className = "inst-strip";
+      f.innerHTML = '<span>Provincia del Chubut · Ministerio de Educación</span><span class="f">' + fecha() + '</span>';
+      document.body.insertBefore(f, document.body.firstChild);
+
+      var pie = document.createElement("footer");
+      pie.className = "inst-footer";
+      pie.innerHTML = "<b>SIGED®</b> · Escuela Provincial N° 7733 · Puerto Madryn, Chubut";
+      var destino = document.getElementById("contenido") || document.getElementById("appContainer") || document.body;
+      destino.appendChild(pie);
+    }
+    iconosMenu();
+    if (window.MutationObserver){
+      var tmr = null;
+      new MutationObserver(function(){ clearTimeout(tmr); tmr = setTimeout(iconosMenu, 60); })
+        .observe(document.body, { childList:true, subtree:true });
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
+  else iniciar();
+})();
+</script>
+
+<script>SIGEDApp.arrancar("");</script>
+</body>
+</html>

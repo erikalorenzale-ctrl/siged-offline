@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script src="../js/config.js"></script><script src="../js/db.js"></script><script src="../js/core.js"></script><script src="../js/shim.js"></script><script>SIGEDApp.modulo("registroPersonal");</script>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registro de Personal – Escuela 7733</title>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --c1:#1E4A63;     /* PRINCIPAL */
+  --c2:#029ADD;     /* SECUNDARIO */
+  --bg:#f4fafa;
+  --ok:#0a7d4f;
+  --err:#c0392b;
+  --warn:#cc8a00;
+}
+
+*{box-sizing:border-box}
+body{
+  font-family:'Lato',sans-serif;
+  background:var(--bg);
+  margin:0;
+  color:#103f3f;
+}
+
+header{
+  background:var(--c1);
+  color:#fff;
+  padding:20px;
+  display:flex;
+  align-items:center;
+  gap:16px;
+  border-bottom:5px solid var(--c2);
+}
+
+header img{
+  height:60px;
+  border-radius:8px;
+  background:#fff;
+  padding:6px;
+}
+
+h1{
+  margin:0;
+  font-size:22px;
+}
+
+.container{
+  padding:30px;
+  max-width:1400px;
+  margin:auto;
+}
+
+.card{
+  background:#fff;
+  border-radius:14px;
+  padding:20px;
+  margin-bottom:20px;
+  box-shadow:0 4px 12px rgba(0,0,0,.08);
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:repeat(10,1fr);
+  gap:16px;
+}
+
+.card h2{
+  margin-top:0;
+  color:var(--c1);
+}
+
+label{
+  font-size:13px;
+  color:#2b4a54;
+  display:block;
+  margin-bottom:6px;
+}
+
+input,select{
+  width:100%;
+  padding:10px;
+  border:1px solid #d3e8ee;
+  border-radius:10px;
+  font-size:14px;
+}
+
+button{
+  border:none;
+  padding:10px 16px;
+  border-radius:10px;
+  font-weight:700;
+  cursor:pointer;
+}
+
+.btnPrimary{background:var(--c2);color:#fff;}
+.btnAdd{background:var(--c2);color:#fff;border-radius:50%;width:40px;height:40px;}
+
+.blockGroup{
+  background:#f8fcff;
+  border:1px solid #d3e8ee;
+  border-radius:12px;
+  padding:16px;
+  margin-top:12px;
+}
+
+.blockFields{
+  display:grid;
+  grid-template-columns:repeat(10,1fr);
+  gap:16px;
+}
+
+.blockFields>div{
+  grid-column:span 5;
+}
+
+.diaHorarioRow{
+  display:grid;
+  grid-template-columns:4fr 4fr 1fr;
+  gap:12px;
+  align-items:center;
+  margin-bottom:10px;
+}
+
+#spinnerOverlay{
+  position:fixed; inset:0;
+  background:rgba(0,0,0,.15);
+  display:none;
+  align-items:center;
+  justify-content:center;
+  z-index:9998;
+}
+
+.loader{
+  width:60px;
+  height:60px;
+  border-radius:50%;
+  border:6px solid #fff;
+  border-top-color:var(--c2);
+  animation:spin 1s linear infinite;
+}
+
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.toast{
+  position:fixed;
+  right:20px;
+  bottom:20px;
+  padding:14px 18px;
+  border-radius:10px;
+  font-weight:700;
+  display:none;
+  min-width:240px;
+  color:#fff;
+  z-index:9999;
+}
+
+.toast.ok{background:var(--ok);}
+.toast.err{background:var(--err);}
+.toast.warn{background:var(--warn);}
+
+/* ==================================
+   MODAL DE CONFIRMACIÓN
+================================== */
+
+.modalOverlay{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.45);
+  display:none;
+  justify-content:center;
+  align-items:center;
+  z-index:10000;
+}
+
+.modalBox{
+  background:#fff;
+  width:420px;
+  max-width:90%;
+  border-radius:16px;
+  padding:30px;
+  text-align:center;
+  box-shadow:0 10px 30px rgba(0,0,0,.25);
+  animation:modalShow .25s ease;
+}
+
+.modalIcon{
+  font-size:60px;
+  margin-bottom:10px;
+}
+
+.modalTitle{
+  margin:0 0 10px;
+  color:var(--ok);
+}
+
+.modalText{
+  margin-bottom:20px;
+  color:#444;
+}
+
+.modalBtn{
+  background:var(--c2);
+  color:#fff;
+  padding:10px 24px;
+  border:none;
+  border-radius:10px;
+  font-weight:700;
+  cursor:pointer;
+}
+
+.modalBtn:hover{
+  background:var(--c1);
+}
+
+@keyframes modalShow{
+  from{
+    opacity:0;
+    transform:scale(.85);
+  }
+
+  to{
+    opacity:1;
+    transform:scale(1);
+  }
+}
+</style>
+
+<!-- ===================== TEMA INSTITUCIONAL SIGED (igual a la plataforma) ===================== -->
+<style id="siged-tema">
+:root{
+  --c1:#1E4A63; --c2:#029CDC;
+  --az:#15374b; --az2:#1E4A63; --cel:#029CDC; --oro:#c8a24a;
+  --bg:#f2f5f8; --borde:#dbe3ea; --txt:#1d2b36; --txt2:#5b6b78;
+  --ok:#1b7f4f; --err:#b3261e;
+  --sombra:0 1px 2px rgba(16,40,58,.06),0 4px 14px rgba(16,40,58,.06);
+  --sombra2:0 2px 4px rgba(16,40,58,.08),0 10px 26px rgba(16,40,58,.12);
+}
+html,body{background:var(--bg)!important;}
+body{color:var(--txt);font-family:'Lato',sans-serif;font-size:15px;line-height:1.45;}
+body *{font-family:inherit;}
+
+/* ---------- Franja y pie institucional ---------- */
+.inst-strip{
+  display:flex;justify-content:space-between;gap:12px;
+  background:var(--az);color:#cfdde6;font-size:12px;letter-spacing:.04em;text-transform:uppercase;padding:6px 24px;
+}
+.inst-strip .f{text-transform:none;letter-spacing:0;}
+.inst-footer{margin-top:28px;padding:16px 24px;text-align:center;color:var(--txt2);font-size:12.5px;
+  border-top:1px solid var(--borde);background:#fff;}
+.inst-footer b{color:var(--az);}
+
+/* ---------- Encabezados de cada página ---------- */
+body > header, body > .header, #header, .siged-cab{
+  background:#fff!important;color:var(--txt)!important;
+  border-bottom:1px solid var(--borde)!important;position:relative;
+  box-shadow:0 1px 0 rgba(0,0,0,.02);
+}
+body > header::after, body > .header::after, .siged-cab::after{
+  content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;
+  background:linear-gradient(90deg,var(--az2) 0 60%,var(--cel) 60% 85%,var(--oro) 85% 100%);
+}
+body > header h1, body > .header h1, body > .header div[style*="font-size:20px"], #header h1{
+  color:var(--az)!important;font-weight:700;font-size:19px!important;
+}
+body > header p, body > .header div[style*="font-size:13px"]{color:var(--txt2)!important;opacity:1!important;}
+body > header img, body > .header img{
+  height:50px!important;width:50px!important;object-fit:contain;border-radius:50%!important;
+  background:#fff!important;padding:3px!important;border:1px solid var(--borde);
+}
+.sep{display:none;}
+
+/* ---------- Tarjetas ---------- */
+.card, .modulo-content, .menu-card, .blockGroup{
+  border-radius:12px!important;border:1px solid var(--borde);box-shadow:var(--sombra)!important;
+}
+.card{background:#fff;}
+h1,h2,h3{color:var(--az);}
+
+/* ---------- Campos ---------- */
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=button]):not([type=submit]),
+select, textarea{
+  border:1px solid #c9d6df!important;border-radius:8px!important;background:#fff;color:var(--txt);
+  font-size:14.5px;min-height:40px;
+}
+select[multiple]{min-height:96px;}
+textarea{min-height:80px;}
+input:focus, select:focus, textarea:focus{
+  outline:none!important;border-color:var(--cel)!important;box-shadow:0 0 0 3px rgba(2,156,220,.18)!important;
+}
+label{color:var(--az2);font-weight:700;font-size:13.5px;}
+input[type=checkbox], input[type=radio]{accent-color:var(--az2);}
+
+/* ---------- Botones ---------- */
+button{
+  border-radius:8px!important;font-weight:700;font-size:14px;cursor:pointer;
+  min-height:40px;transition:filter .15s, box-shadow .15s, background .15s;
+}
+button:hover:not(:disabled){filter:brightness(1.08);}
+button:active:not(:disabled){transform:scale(.98);}
+button:disabled{opacity:.5;cursor:not-allowed;}
+button:focus-visible{outline:3px solid #ffb300;outline-offset:2px;}
+
+/* ---------- Tablas ---------- */
+table{border-collapse:collapse;}
+thead th{background:var(--az2)!important;color:#fff!important;font-weight:700;}
+tbody tr:nth-child(even) td{background-color:#f7fafc;}
+tbody tr:hover td{background-color:#eef6fb;}
+td, th{border-color:#e3e9ee;}
+.table-wrap, .tabla-wrap, #tablaContainer{border-radius:10px;border:1px solid var(--borde);}
+
+/* ---------- Modales, avisos y carga ---------- */
+.modal-content, #modal, #modal .box, #confirmModal, #errorModal, #docenteModal, #secModal{
+  border-radius:12px!important;box-shadow:var(--sombra2)!important;
+}
+#toast, .toast{border-radius:8px!important;box-shadow:var(--sombra2)!important;font-weight:700;}
+.toast.ok, #toast.ok, .toast-ok{background:var(--ok)!important;}
+.toast.err, #toast.err, .toast-err{background:var(--err)!important;}
+
+/* ---------- Íconos de línea en tarjetas de menú ---------- */
+.mc-ico{flex:0 0 46px;width:46px;height:46px;border-radius:10px;background:#e9f2f7;color:var(--az2);
+  display:inline-flex;align-items:center;justify-content:center;font-size:22px;line-height:0;}
+.mc-ico svg{width:1.1em;height:1.1em;}
+.menu-card h3{display:flex!important;align-items:center;gap:12px;color:var(--az)!important;font-size:17px!important;}
+.menu-card{border-left:4px solid var(--az2)!important;padding:18px!important;}
+.menu-card:hover{transform:none!important;border-left-color:var(--cel)!important;box-shadow:var(--sombra2)!important;}
+.menu-card:hover .mc-ico{background:var(--az2);color:#fff;}
+
+@media (max-width:640px){
+  .inst-strip{font-size:10.5px;justify-content:center;padding:6px 12px;}
+  .inst-strip .f{display:none;}
+}
+@media print{ .inst-strip,.inst-footer{display:none!important;} }
+
+input, select, textarea, button{box-sizing:border-box;}
+.btn-primary, .btn-primary-action, .btn, .aceptar{background:var(--az2)!important;color:#fff!important;border:1px solid var(--az2)!important;}
+.btn-secondary-action, .btn-clean, .btn-secondary, .btn3, .btn-sec, .cancelar, .boton-secundario{
+  background:#fff!important;color:var(--az2)!important;border:1px solid var(--borde)!important;box-shadow:none!important;}
+.btn2{background:var(--cel)!important;color:#fff!important;border:1px solid var(--cel)!important;}
+.btn-delete, .btn-danger, .btnDanger{background:var(--err)!important;color:#fff!important;}
+.btn-ok, .btn-guardar, .boton-pdf{background:var(--ok)!important;color:#fff!important;}
+
+.siged-cab{display:flex;align-items:center;gap:14px;padding:14px 20px;border-radius:12px;margin-bottom:18px;border:1px solid var(--borde)!important;overflow:hidden;}
+.siged-cab img{width:48px;height:48px;object-fit:contain;border-radius:50%;border:1px solid var(--borde);padding:3px;background:#fff;}
+.siged-cab h1{margin:0!important;font-size:20px!important;color:var(--az)!important;}
+.siged-cab p{margin:2px 0 0!important;color:var(--txt2)!important;font-size:13.5px;}
+
+body > header{display:flex!important;align-items:center;justify-content:flex-start!important;gap:14px!important;text-align:left!important;padding:12px 24px!important;margin:0!important;border-radius:0!important;max-width:none!important;flex-wrap:nowrap!important;}
+body > header h1, body > header p{margin:0!important;}
+body > header p{font-size:13.5px;margin-top:2px!important;}
+
+.container{padding:24px!important;}
+.card h2{font-size:19px;}
+label{color:var(--az2)!important;font-weight:700;}
+.btnPrimary{background:var(--az2)!important;color:#fff!important;}
+#btnCreate{background:var(--ok)!important;padding:12px 28px!important;font-size:15px!important;}
+.btnAdd{border-radius:50%!important;width:42px!important;height:42px!important;min-height:0!important;background:var(--cel)!important;font-size:22px!important;line-height:1;padding:0!important;}
+.blockGroup{background:#f7fafc!important;border-color:var(--borde)!important;border-left:4px solid var(--az2)!important;}
+.blockGroup h3{margin-top:0;font-size:16px;}
+.diaHorarioRow button{min-height:40px;background:#fff!important;color:var(--err)!important;border:1px solid #e8c9c6!important;}
+.modalBox{border-radius:12px!important;border-top:4px solid var(--ok);}
+.modalBtn{background:var(--az2)!important;}
+</style>
+
+</head>
+<body>
+
+<header>
+  <img src="../img/escudo.png" alt="Escudo">
+  <div>
+    <h1>Registro de personal</h1>
+    <p>Escuela Provincial N° 7733 · Datos personales, cargos y horarios</p>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- DATOS PERSONALES -->
+  <div class="card">
+    <h2>Datos personales</h2>
+    <div class="grid" id="formGrid"></div>
+  </div>
+
+  <!-- CARGOS Y ASIGNATURAS -->
+  <div class="card">
+    <h2>Cargos y Asignaturas</h2>
+    <button id="btnAddCargo" class="btnAdd">+</button>
+    <div id="cargoContainer"></div>
+  </div>
+
+  <div style="text-align:center;margin-top:25px;">
+    <button id="btnCreate" class="btnPrimary">➕ Guardar Registro</button>
+  </div>
+</div>
+
+<!-- SPINNER + TOAST -->
+<div id="spinnerOverlay"><div class="loader"></div></div>
+<div id="toast" class="toast"></div>
+
+<!-- MODAL CONFIRMACIÓN -->
+
+<div id="successModal" class="modalOverlay">
+
+  <div class="modalBox">
+
+    <div class="modalIcon">
+      ✅
+    </div>
+
+    <h2 class="modalTitle">
+      Registro guardado correctamente
+    </h2>
+
+    <div id="modalMessage" class="modalText">
+    </div>
+
+    <button
+      class="modalBtn"
+      onclick="cerrarModalSuccess()">
+
+      Aceptar
+
+    </button>
+
+  </div>
+
+</div>
+
+<script>
+/* ───────────────────────────────
+   UTILIDADES
+─────────────────────────────── */
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+const byId = id => document.getElementById(id);
+
+const toast = (msg,type="ok")=>{
+  const t = byId("toast");
+  t.textContent = msg;
+  t.className = "toast " + type;
+  t.style.display="block";
+  setTimeout(()=>t.style.display="none",3000);
+};
+
+const spinner = state => {
+  byId("spinnerOverlay").style.display = state ? "flex":"none";
+};
+
+function mostrarModalSuccess(legajo){
+
+  const msg = document.getElementById("modalMessage");
+
+  msg.innerHTML =
+      "El docente fue registrado correctamente.<br><br>" +
+      "<strong>Legajo generado: " + legajo + "</strong>";
+
+  document.getElementById("successModal").style.display = "flex";
+}
+
+function cerrarModalSuccess(){
+
+  document.getElementById("successModal").style.display = "none";
+
+  limpiarFormularioCompleto();
+
+}
+
+function limpiarFormularioCompleto(){
+
+  // Limpiar inputs
+  document.querySelectorAll("input").forEach(el => {
+
+    if (
+      el.type === "text" ||
+      el.type === "email" ||
+      el.type === "tel" ||
+      el.type === "number" ||
+      el.type === "date"
+    ){
+      el.value = "";
+    }
+
+    if (
+      el.type === "checkbox" ||
+      el.type === "radio"
+    ){
+      el.checked = false;
+    }
+
+  });
+
+  // Reiniciar selects
+  document.querySelectorAll("select").forEach(el => {
+    el.selectedIndex = 0;
+  });
+
+  // Eliminar todos los cargos cargados
+  const cargoContainer =
+    document.getElementById("cargoContainer");
+
+  if(cargoContainer){
+    cargoContainer.innerHTML = "";
+  }
+
+  // Crear nuevamente el primer cargo vacío
+  if(typeof addCargo === "function"){
+    addCargo();
+  }
+
+  // Volver arriba del formulario
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
+
+}
+
+/* ───────────────────────────────
+   CARGAR META Y ARMAR FORM
+─────────────────────────────── */
+let META=null;
+
+document.addEventListener("DOMContentLoaded",()=>{
+  spinner(true);
+  google.script.run
+    .withSuccessHandler(meta=>{
+        META = meta;
+        buildForm();
+        spinner(false);
+    })
+    .withFailureHandler(e=>{ spinner(false); toast(e.message,'err'); })
+    .getMeta();
+});
+
+/* ───────────────────────────────
+   DEFINICIÓN DE CAMPOS PERSONALES
+─────────────────────────────── */
+const CAMPOS_PERSONALES = [
+  "Apellido y Nombres",
+  "Cuit/cuil",
+  "DNI",
+  "Género",
+  "Fecha de nacimiento",
+  "Lugar de nacimiento",
+  "Domicilio",
+  "Localidad",
+  "Dirección de correo electrónico",
+  "Numero de Celular",
+  "Titulo A",
+  "Titulo B",
+  "Fecha de ingreso a la Institución",
+  "Fecha de ingreso a la docencia"
+];
+
+/* ───────────────────────────────
+   ARMAR FORMULARIO PRINCIPAL
+─────────────────────────────── */
+function buildForm(){
+  const grid = byId("formGrid");
+  grid.innerHTML = "";
+
+  CAMPOS_PERSONALES.forEach(h=>{
+    grid.appendChild( createField(h) );
+  });
+
+  // Botón agregar bloques dinámicos
+  byId("btnAddCargo").onclick = ()=> addCargoBlock();
+  byId("btnCreate").onclick   = ()=> onCreate();
+}
+
+/* ───────────────────────────────
+   CREAR INPUT O DESPLEGABLE
+─────────────────────────────── */
+function createField(labelText){
+  const div = document.createElement("div");
+
+  /* =============================
+     DISTRIBUCIÓN DE COLUMNAS
+     ============================= */
+  const lt = labelText.trim().toLowerCase();
+
+  if (lt === "n° de legajo") {
+    div.style.gridColumn = "span 2";      // ✅ 1/3 del ancho normal
+  }
+  else if (lt === "cuit/cuil") {
+    div.style.gridColumn = "span 4";
+  } 
+  else if (lt === "dni") {
+    div.style.gridColumn = "span 3";
+  }
+  else if (lt === "género" || lt === "genero") {
+    div.style.gridColumn = "span 3";
+  }
+  else {
+    div.style.gridColumn = "span 5";      // resto normal
+  }
+
+  const label = document.createElement("label");
+  label.textContent = labelText;
+  div.appendChild(label);
+
+  const key = normalizeKey(labelText);
+  const lists = META?.lists ?? {};
+  const hasList = Object.keys(lists).some(
+    k => normalizeKey(k) === key
+  );
+
+  let input;
+
+  if(hasList){
+    input = document.createElement("select");
+    input.id = labelText;
+
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = "—";
+    input.appendChild(opt);
+
+    const items = lists[
+      Object.keys(lists).find(k=> normalizeKey(k) === key )
+    ] || [];
+
+    items.forEach(v=>{
+      const o = document.createElement("option");
+      o.value = v;
+      o.textContent = v;
+      input.appendChild(o);
+    });
+
+  } else {
+    input = document.createElement("input");
+    input.id = labelText;
+
+    if (/fecha/i.test(labelText)){
+      input.type = "date";
+    } else {
+      input.type = "text";
+    }
+  }
+
+  /* 🔒 BLOQUEO LEGAJO */
+  if (lt === "n° de legajo") {
+    input.readOnly = true;
+    input.style.background = "#e7eef2";
+  }
+
+  div.appendChild(input);
+  return div;
+}
+
+function normalizeKey(header){
+  let clean = header
+      .toLowerCase()
+      .replace(/\(\d+\)/g, '')   // quita (1)
+      .replace(/\s+/g,' ')
+      .normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+      .trim();
+
+  // Mapeos explícitos para empatar hoja Listas
+  if (clean.includes("asignatura")) return "asignatura";
+  if (clean === "nivel") return "nivel";
+  if (clean === "curso") return "curso";
+  if (clean === "turno") return "turno";
+  if (clean.includes("situacion de revista")) return "situacion de revista";
+  if (clean === "dia") return "dia";
+
+  // ✅ Género del formulario -> usa lista "Sexo" en hoja Listas
+  if (clean === "genero" || clean.includes("genero")) return "sexo";
+  if (clean === "sexo") return "sexo";
+
+  return clean;
+}
+/* ───────────────────────────────
+   CAMPOS PARA BLOQUES DINÁMICOS
+─────────────────────────────── */
+function getCargoFields(n){
+  return [
+    `asignatura/cargo (${n})`,
+    `Nivel (${n})`,
+    `CURSO (${n})`,
+    `turno (${n})`,
+    `situación de revista (${n})`,
+    `alta en su función (${n})`
+  ];
+}
+
+/* ───────────────────────────────
+   AÑADIR BLOQUE DINÁMICO
+─────────────────────────────── */
+function addCargoBlock(num=null,record=null){
+  const container = byId("cargoContainer");
+  const index = num || (container.querySelectorAll(".blockGroup").length + 1);
+
+  const block = document.createElement("div");
+  block.className="blockGroup";
+  block.dataset.num = index;
+
+  const title = document.createElement("h3");
+  title.textContent = `Asignatura/Cargo (${index})`;
+  block.appendChild(title);
+
+  const fieldsContainer = document.createElement("div");
+  fieldsContainer.className="blockFields";
+
+  getCargoFields(index).forEach(f=>{
+    const fieldName = f;
+    const fDiv = document.createElement("div");
+    fDiv.style.gridColumn="span 5";
+
+    const label = document.createElement("label");
+    label.textContent = fieldName;
+    fDiv.appendChild(label);
+
+    const key = normalizeKey(fieldName);
+    const lists = META?.lists ?? {};
+    const hasList = Object.keys(lists).some(k => normalizeKey(k)===key);
+
+    let input;
+
+    if(hasList){
+      input = document.createElement("select");
+      input.id = fieldName;
+
+      const def = document.createElement("option");
+      def.value=""; def.textContent="—";
+      input.appendChild(def);
+
+      const items = lists[
+        Object.keys(lists).find(k=>normalizeKey(k)===key)
+      ] || [];
+
+      items.forEach(v=>{
+        const o=document.createElement("option");
+        o.value=v; o.textContent=v;
+        input.appendChild(o);
+      });
+
+    } else {
+      input = document.createElement("input");
+      input.id = fieldName;
+
+      if(/alta en su función/i.test(fieldName)){
+        input.type = "date";
+      } else {
+        input.type = "text";
+      }
+    }
+
+    if(record && record[fieldName])
+      input.value = record[fieldName];
+
+    fDiv.appendChild(input);
+    fieldsContainer.appendChild(fDiv);
+  });
+
+  /* DÍAS Y HORARIOS */
+  const diasWrap = document.createElement("div");
+  diasWrap.style.gridColumn="1/11";
+
+  const labelDH = document.createElement("label");
+  labelDH.innerHTML = `<b>Días y Horarios (${index})</b>`;
+  diasWrap.appendChild(labelDH);
+
+  const diasContainer = document.createElement("div");
+  diasContainer.id = `diasContainer-${index}`;
+  diasWrap.appendChild(diasContainer);
+
+  const btnAddDia = document.createElement("button");
+  btnAddDia.className="btnPrimary";
+  btnAddDia.textContent="+ Agregar Día/Horario";
+  btnAddDia.onclick = ()=> addDiaHorario(index);
+  diasWrap.appendChild(btnAddDia);
+
+  fieldsContainer.appendChild(diasWrap);
+
+  block.appendChild(fieldsContainer);
+  container.appendChild(block);
+
+  addDiaHorario(index);
+}
+
+/* ───────────────────────────────
+   AGREGAR FILA DE DÍA/HORARIO
+─────────────────────────────── */
+function addDiaHorario(n, diaVal="", horaVal=""){
+  const cont = byId(`diasContainer-${n}`);
+
+  const row = document.createElement("div");
+  row.className="diaHorarioRow";
+
+  /* DÍA */
+  const selDia = document.createElement("select");
+  selDia.className="diaSel";
+  const def=document.createElement("option"); def.value=""; def.textContent="—";
+  selDia.appendChild(def);
+
+  (META?.lists?.["Día"]||[]).forEach(v=>{
+    const o=document.createElement("option");
+    o.value=v; o.textContent=v;
+    selDia.appendChild(o);
+  });
+
+  selDia.value = diaVal;
+
+  /* HORARIO */
+  const inpHora=document.createElement("input");
+  inpHora.type="text";
+  inpHora.placeholder="Ej: 10:30-11:30";
+  inpHora.className="horaInp";
+  inpHora.value=horaVal;
+
+  /* ELIMINAR */
+  const del=document.createElement("button");
+  del.textContent="✖";
+  del.style.background="#eee";
+  del.onclick=()=>row.remove();
+
+  row.appendChild(selDia);
+  row.appendChild(inpHora);
+  row.appendChild(del);
+
+  cont.appendChild(row);
+}
+
+/* ───────────────────────────────
+   RECOLECTAR Y GUARDAR
+─────────────────────────────── */
+function gatherPayload(){
+  const record={};
+
+  $$("input,select").forEach(el=>{
+    if(el.closest(".diaHorarioRow")) return;
+
+    if(el.type==="date" && el.value){
+      const d=new Date(el.value);
+      record[el.id] =
+        ("0"+d.getDate()).slice(-2)+"/"+
+        ("0"+(d.getMonth()+1)).slice(-2)+"/"+
+        d.getFullYear();
+    } else {
+      record[el.id] = el.value||"";
+    }
+  });
+
+  const dni  = record["DNI"]||"";
+  const sexo = record["Género"] || ""; // ✅ se guardará como "Sexo" en Horarios
+
+  const items=[];
+
+  byId("cargoContainer").querySelectorAll(".blockGroup").forEach(b=>{
+    const n=b.dataset.num;
+
+    const asign = byId(`asignatura/cargo (${n})`)?.value||"";
+    const curso = byId(`CURSO (${n})`)?.value||"";
+    const turno = byId(`turno (${n})`)?.value||"";
+    const sit   = byId(`situación de revista (${n})`)?.value||""; // ✅
+
+    const cont = byId(`diasContainer-${n}`);
+    cont.querySelectorAll(".diaHorarioRow").forEach(r=>{
+      const dia = r.querySelector(".diaSel")?.value||"";
+      const hor = r.querySelector(".horaInp")?.value||"";
+    const cicloLectivo =
+  record["Ciclo lectivo"] ||
+  String(new Date().getFullYear());
+
+      if(asign || curso || turno || dia || hor || sit || sexo){
+        items.push({
+  Docente: record["Apellido y Nombres"],
+  DNI: dni,
+  Curso: curso,
+  Asignatura: asign,
+  Día: dia,
+  Horario: hor,
+  Turno: turno,
+  "Situación de revista": sit,
+  Sexo: sexo,
+  "Ciclo lectivo": cicloLectivo
+});
+      }
+    });
+  });
+
+  return {record, dni, items};
+}
+function onCreate() {
+
+  try {
+
+    const p = gatherPayload();
+
+    if (!p || !p.record) {
+      return toast(
+        "No se pudieron recuperar los datos del formulario",
+        "err"
+      );
+    }
+
+    const apellidoNombre =
+      (p.record["Apellido y Nombres"] || "").trim();
+
+    const dni =
+      (p.record["DNI"] || "").trim();
+
+    if (!apellidoNombre || !dni) {
+      return toast(
+        "Completar Apellido y DNI",
+        "warn"
+      );
+    }
+
+    spinner(true);
+
+    google.script.run
+
+      .withSuccessHandler(function(res){
+
+  spinner(false);
+
+  mostrarModalSuccess(
+    res.legajo
+  );
+
+      })
+
+      .withFailureHandler(function(err) {
+
+        spinner(false);
+
+        const mensaje =
+          err && err.message
+            ? err.message
+            : String(err);
+
+        toast(
+          mensaje,
+          "err"
+        );
+
+        console.error(err);
+
+      })
+
+      .createRecord(p);
+
+  } catch (err) {
+
+    spinner(false);
+
+    toast(
+      err.message || String(err),
+      "err"
+    );
+
+    console.error(err);
+
+  }
+
+}
+
+</script>
+
+
+<!-- ===================== TEMA INSTITUCIONAL SIGED: franja, pie e íconos ===================== -->
+<script>
+(function(){
+  var P = {
+    teacher:'<rect x="2" y="3" width="20" height="13" rx="1"/><path d="M8 21l4-5 4 5M7 8h6M7 11h4"/>',
+    cap:'<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5M22 10v6"/>',
+    userplus:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>',
+    folder:'<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
+    clipboard:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M8 12h8M8 16h5"/>'
+  };
+  function svg(n){
+    return '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (P[n] || P.clipboard) + '</svg>';
+  }
+  function icono(t){
+    t = String(t || "").toLowerCase();
+    if (/nuevo/.test(t)) return "userplus";
+    if (/docente|profesor/.test(t)) return "teacher";
+    if (/documenta/.test(t)) return "folder";
+    if (/estudiante|alumno/.test(t)) return "cap";
+    return "clipboard";
+  }
+  /* Tarjetas de menú: el emoji del título pasa a ícono de línea */
+  function iconosMenu(){
+    document.querySelectorAll(".menu-card h3").forEach(function(h){
+      if (h.querySelector(".mc-ico")) return;
+      var n = Array.prototype.find.call(h.childNodes, function(x){ return x.nodeType === 3 && x.textContent.trim(); });
+      if (n){
+        try{ n.textContent = n.textContent.replace(/^\s*(?:\p{Extended_Pictographic}|️|‍|\s)+/u, ""); }catch(e){}
+      }
+      var s = document.createElement("span");
+      s.className = "mc-ico";
+      s.innerHTML = svg(icono(h.textContent));
+      h.insertBefore(s, h.firstChild);
+    });
+  }
+  function fecha(){
+    try{
+      var t = new Date().toLocaleDateString("es-AR", { weekday:"long", day:"numeric", month:"long", year:"numeric" });
+      return t.charAt(0).toUpperCase() + t.slice(1);
+    }catch(e){ return ""; }
+  }
+  function iniciar(){
+    if (!document.querySelector(".inst-strip")){
+      var f = document.createElement("div");
+      f.className = "inst-strip";
+      f.innerHTML = '<span>Provincia del Chubut · Ministerio de Educación</span><span class="f">' + fecha() + '</span>';
+      document.body.insertBefore(f, document.body.firstChild);
+
+      var pie = document.createElement("footer");
+      pie.className = "inst-footer";
+      pie.innerHTML = "<b>SIGED®</b> · Escuela Provincial N° 7733 · Puerto Madryn, Chubut";
+      var destino = document.getElementById("contenido") || document.getElementById("appContainer") || document.body;
+      destino.appendChild(pie);
+    }
+    iconosMenu();
+    if (window.MutationObserver){
+      var tmr = null;
+      new MutationObserver(function(){ clearTimeout(tmr); tmr = setTimeout(iconosMenu, 60); })
+        .observe(document.body, { childList:true, subtree:true });
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
+  else iniciar();
+})();
+</script>
+
+<script>SIGEDApp.arrancar("");</script>
+</body>
+</html>

@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script src="../js/config.js"></script><script src="../js/db.js"></script><script src="../js/core.js"></script><script src="../js/shim.js"></script><script>SIGEDApp.modulo("parteDiario");</script>
+
+<meta charset="utf-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --c1:#1E4A63; --c2:#009CD9; --bg:#f4fafa; --txt:#103f3f; --ok:#0a7d4f; --err:#c0392b;
+  --warn:#b26a00; --line:#d7e7ee; --card:#fff; --soft:#eaf5fb;
+}
+*{box-sizing:border-box;font-family:'Lato',Arial,sans-serif}
+body{margin:0;background:var(--bg);color:var(--txt)}
+header{background:var(--c1);color:#fff;padding:14px 16px;border-bottom:5px solid var(--c2)}
+header .t1{font-weight:900;font-size:17px}
+header .t2{font-size:13px;opacity:.9}
+.wrap{max-width:1180px;margin:0 auto;padding:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 8px 20px rgba(0,0,0,.06);margin-bottom:12px}
+
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tab-btn{flex:1;border:1px solid var(--line);background:#fff;color:var(--c1);border-radius:12px;padding:12px;cursor:pointer;font-weight:900;font-size:14px}
+.tab-btn.active{background:var(--c2);color:#fff;border-color:var(--c2)}
+.tab-pane{display:none}.tab-pane.active{display:block}
+
+.filtros{display:grid;grid-template-columns:1.2fr .8fr 1fr 1.2fr;gap:10px;align-items:end}
+label.lbl{display:block;font-size:12px;font-weight:900;margin:0 0 6px}
+input,select{width:100%;padding:11px 10px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--txt);font-size:15px}
+input:focus,select:focus{border-color:var(--c2);box-shadow:0 0 0 3px rgba(0,156,217,.15);outline:none}
+
+.btn{padding:12px 14px;border:0;border-radius:12px;cursor:pointer;font-weight:900;background:var(--c2);color:#fff;font-size:14px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.sec{background:#fff;color:var(--c1);border:1px solid var(--line)}
+.btn.ok{background:var(--ok)}
+.btn.warn{background:#e08e0b}
+.btn.full{width:100%}
+.acciones{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.badge{display:inline-block;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:#eef7ff;color:var(--c1);font-weight:900;font-size:12px}
+.badge.ef{max-width:100%;white-space:normal;background:#e7f6ee;color:var(--ok);border-color:#bfe6ce}
+.badge.noef{background:#f2f4f6;color:#60767a}
+.aviso{margin-top:10px;padding:10px 12px;border-radius:12px;background:#fff7d8;color:#7a5a00;font-weight:700;font-size:13px;display:none}
+
+/* ---------- lista de estudiantes ---------- */
+.lista{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.fila{display:grid;grid-template-columns:minmax(200px,1.6fr) auto 120px 120px minmax(150px,1fr);gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);background:#fff}
+.fila:last-child{border-bottom:none}
+.fila.cab{background:var(--soft);font-size:12px;font-weight:900;color:var(--c1);position:sticky;top:0;z-index:2}
+.fila.sin{box-shadow:inset 4px 0 0 #f0b429}
+.nom{font-weight:700;font-size:14px}
+.nom small{display:block;color:#60767a;font-weight:400;font-size:12px}
+.seg{display:inline-flex;gap:4px}
+.seg input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.seg label{min-width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;border:1px solid #cfdde6;background:#fff;font-weight:900;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;font-size:14px}
+.seg input:disabled + label{opacity:.35;cursor:not-allowed}
+.seg input:checked + label.P,.seg input:checked + label.SI{background:var(--ok);border-color:var(--ok);color:#fff}
+.seg input:checked + label.A,.seg input:checked + label.NO{background:var(--err);border-color:var(--err);color:#fff}
+.seg input:checked + label.J{background:#b8860b;border-color:#b8860b;color:#fff}
+.seg input:checked + label.T{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+.seg input:checked + label.R{background:#7c3aed;border-color:#7c3aed;color:#fff}
+.hora{padding:8px;text-align:center}
+.hora:disabled{background:#f1f5f7;color:#9aaeb4}
+.obs{padding:8px;font-size:14px}
+.vacio{padding:18px;text-align:center;color:#60767a;font-weight:700}
+.ts{display:block;font-size:11px;color:#8aa0a6;font-weight:400}
+
+/* ---------- acumulada ---------- */
+.tabla{width:100%;border-collapse:collapse;font-size:13px}
+.tabla th{background:var(--soft);padding:8px;text-align:center;font-size:12px;position:sticky;top:0}
+.tabla td{padding:8px;border-bottom:1px solid var(--line);text-align:center}
+.tabla td:nth-child(1){text-align:left}
+.tabla .bajo{color:var(--err);font-weight:900}
+.scroll{overflow:auto;max-height:60vh;border:1px solid var(--line);border-radius:14px;-webkit-overflow-scrolling:touch}
+
+#overlay{position:fixed;inset:0;background:rgba(16,63,63,.35);display:none;align-items:center;justify-content:center;z-index:9999;flex-direction:column;gap:12px;color:#fff;font-weight:900}
+.spinner{width:54px;height:54px;border-radius:50%;border:6px solid rgba(255,255,255,.55);border-top-color:#fff;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#toast{position:fixed;right:14px;bottom:14px;left:auto;background:var(--ok);color:#fff;padding:12px 14px;border-radius:12px;display:none;z-index:10000;box-shadow:0 10px 20px rgba(0,0,0,.18);max-width:min(420px,calc(100vw - 28px));font-weight:700}
+#toast.err{background:var(--err)}
+
+/* ---------- celular ---------- */
+@media (max-width:760px){
+  .wrap{padding:8px}
+  .filtros{grid-template-columns:1fr 1fr}
+  .filtros .ancho{grid-column:1/-1}
+  .lista{border:none;overflow:visible}
+  .fila.cab{display:none}
+  .fila{grid-template-columns:1fr;gap:8px;border:1px solid var(--line);border-radius:14px;margin-bottom:10px;padding:12px}
+  .fila.sin{box-shadow:inset 5px 0 0 #f0b429}
+  .seg{display:flex;width:100%}
+  .seg label{flex:1;height:46px;font-size:16px}
+  .celda-hora:not(.activa){display:none}
+  .celda-hora::before,.celda-ef::before{content:attr(data-t);display:block;font-size:12px;font-weight:900;margin-bottom:4px}
+  .celda-ef.noef{display:none}
+  .acciones .btn{flex:1 1 45%}
+  #toast{left:14px;right:14px;max-width:none}
+}
+</style>
+
+<!-- ===================== TEMA INSTITUCIONAL SIGED (igual a la plataforma) ===================== -->
+<style id="siged-tema">
+:root{
+  --c1:#1E4A63; --c2:#029CDC;
+  --az:#15374b; --az2:#1E4A63; --cel:#029CDC; --oro:#c8a24a;
+  --bg:#f2f5f8; --borde:#dbe3ea; --txt:#1d2b36; --txt2:#5b6b78;
+  --ok:#1b7f4f; --err:#b3261e;
+  --sombra:0 1px 2px rgba(16,40,58,.06),0 4px 14px rgba(16,40,58,.06);
+  --sombra2:0 2px 4px rgba(16,40,58,.08),0 10px 26px rgba(16,40,58,.12);
+}
+html,body{background:var(--bg)!important;}
+body{color:var(--txt);font-family:'Lato',sans-serif;font-size:15px;line-height:1.45;}
+body *{font-family:inherit;}
+
+/* ---------- Franja y pie institucional ---------- */
+.inst-strip{
+  display:flex;justify-content:space-between;gap:12px;
+  background:var(--az);color:#cfdde6;font-size:12px;letter-spacing:.04em;text-transform:uppercase;padding:6px 24px;
+}
+.inst-strip .f{text-transform:none;letter-spacing:0;}
+.inst-footer{margin-top:28px;padding:16px 24px;text-align:center;color:var(--txt2);font-size:12.5px;
+  border-top:1px solid var(--borde);background:#fff;}
+.inst-footer b{color:var(--az);}
+
+/* ---------- Encabezados de cada página ---------- */
+body > header, body > .header, #header, .siged-cab{
+  background:#fff!important;color:var(--txt)!important;
+  border-bottom:1px solid var(--borde)!important;position:relative;
+  box-shadow:0 1px 0 rgba(0,0,0,.02);
+}
+body > header::after, body > .header::after, .siged-cab::after{
+  content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;
+  background:linear-gradient(90deg,var(--az2) 0 60%,var(--cel) 60% 85%,var(--oro) 85% 100%);
+}
+body > header h1, body > .header h1, body > .header div[style*="font-size:20px"], #header h1{
+  color:var(--az)!important;font-weight:700;font-size:19px!important;
+}
+body > header p, body > .header div[style*="font-size:13px"]{color:var(--txt2)!important;opacity:1!important;}
+body > header img, body > .header img{
+  height:50px!important;width:50px!important;object-fit:contain;border-radius:50%!important;
+  background:#fff!important;padding:3px!important;border:1px solid var(--borde);
+}
+.sep{display:none;}
+
+/* ---------- Tarjetas ---------- */
+.card, .modulo-content, .menu-card, .blockGroup{
+  border-radius:12px!important;border:1px solid var(--borde);box-shadow:var(--sombra)!important;
+}
+.card{background:#fff;}
+h1,h2,h3{color:var(--az);}
+
+/* ---------- Campos ---------- */
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=button]):not([type=submit]),
+select, textarea{
+  border:1px solid #c9d6df!important;border-radius:8px!important;background:#fff;color:var(--txt);
+  font-size:14.5px;min-height:40px;
+}
+select[multiple]{min-height:96px;}
+textarea{min-height:80px;}
+input:focus, select:focus, textarea:focus{
+  outline:none!important;border-color:var(--cel)!important;box-shadow:0 0 0 3px rgba(2,156,220,.18)!important;
+}
+label{color:var(--az2);font-weight:700;font-size:13.5px;}
+input[type=checkbox], input[type=radio]{accent-color:var(--az2);}
+
+/* ---------- Botones ---------- */
+button{
+  border-radius:8px!important;font-weight:700;font-size:14px;cursor:pointer;
+  min-height:40px;transition:filter .15s, box-shadow .15s, background .15s;
+}
+button:hover:not(:disabled){filter:brightness(1.08);}
+button:active:not(:disabled){transform:scale(.98);}
+button:disabled{opacity:.5;cursor:not-allowed;}
+button:focus-visible{outline:3px solid #ffb300;outline-offset:2px;}
+
+/* ---------- Tablas ---------- */
+table{border-collapse:collapse;}
+thead th{background:var(--az2)!important;color:#fff!important;font-weight:700;}
+tbody tr:nth-child(even) td{background-color:#f7fafc;}
+tbody tr:hover td{background-color:#eef6fb;}
+td, th{border-color:#e3e9ee;}
+.table-wrap, .tabla-wrap, #tablaContainer{border-radius:10px;border:1px solid var(--borde);}
+
+/* ---------- Modales, avisos y carga ---------- */
+.modal-content, #modal, #modal .box, #confirmModal, #errorModal, #docenteModal, #secModal{
+  border-radius:12px!important;box-shadow:var(--sombra2)!important;
+}
+#toast, .toast{border-radius:8px!important;box-shadow:var(--sombra2)!important;font-weight:700;}
+.toast.ok, #toast.ok, .toast-ok{background:var(--ok)!important;}
+.toast.err, #toast.err, .toast-err{background:var(--err)!important;}
+
+/* ---------- Íconos de línea en tarjetas de menú ---------- */
+.mc-ico{flex:0 0 46px;width:46px;height:46px;border-radius:10px;background:#e9f2f7;color:var(--az2);
+  display:inline-flex;align-items:center;justify-content:center;font-size:22px;line-height:0;}
+.mc-ico svg{width:1.1em;height:1.1em;}
+.menu-card h3{display:flex!important;align-items:center;gap:12px;color:var(--az)!important;font-size:17px!important;}
+.menu-card{border-left:4px solid var(--az2)!important;padding:18px!important;}
+.menu-card:hover{transform:none!important;border-left-color:var(--cel)!important;box-shadow:var(--sombra2)!important;}
+.menu-card:hover .mc-ico{background:var(--az2);color:#fff;}
+
+@media (max-width:640px){
+  .inst-strip{font-size:10.5px;justify-content:center;padding:6px 12px;}
+  .inst-strip .f{display:none;}
+}
+@media print{ .inst-strip,.inst-footer{display:none!important;} }
+
+input, select, textarea, button{box-sizing:border-box;}
+.btn-primary, .btn-primary-action, .btn, .aceptar{background:var(--az2)!important;color:#fff!important;border:1px solid var(--az2)!important;}
+.btn-secondary-action, .btn-clean, .btn-secondary, .btn3, .btn-sec, .cancelar, .boton-secundario{
+  background:#fff!important;color:var(--az2)!important;border:1px solid var(--borde)!important;box-shadow:none!important;}
+.btn2{background:var(--cel)!important;color:#fff!important;border:1px solid var(--cel)!important;}
+.btn-delete, .btn-danger, .btnDanger{background:var(--err)!important;color:#fff!important;}
+.btn-ok, .btn-guardar, .boton-pdf{background:var(--ok)!important;color:#fff!important;}
+
+.siged-cab{display:flex;align-items:center;gap:14px;padding:14px 20px;border-radius:12px;margin-bottom:18px;border:1px solid var(--borde)!important;overflow:hidden;}
+.siged-cab img{width:48px;height:48px;object-fit:contain;border-radius:50%;border:1px solid var(--borde);padding:3px;background:#fff;}
+.siged-cab h1{margin:0!important;font-size:20px!important;color:var(--az)!important;}
+.siged-cab p{margin:2px 0 0!important;color:var(--txt2)!important;font-size:13.5px;}
+
+body > header{display:flex!important;align-items:center;justify-content:flex-start!important;gap:14px!important;text-align:left!important;padding:12px 24px!important;margin:0!important;border-radius:0!important;max-width:none!important;flex-wrap:nowrap!important;}
+body > header h1, body > header p{margin:0!important;}
+body > header p{font-size:13.5px;margin-top:2px!important;}
+
+.wrap{padding:20px 16px!important;}
+.card{padding:16px 18px!important;}
+.tabs{gap:8px!important;}
+.tab-btn{background:#fff!important;color:var(--az2)!important;border:1px solid var(--borde)!important;border-radius:8px!important;}
+.tab-btn.active{background:var(--az2)!important;color:#fff!important;border-color:var(--az2)!important;}
+label.lbl{color:var(--az2)!important;font-size:12.5px!important;}
+.btn{border-radius:8px!important;}
+.btn.sec{background:#fff!important;color:var(--az2)!important;border:1px solid var(--borde)!important;}
+.btn.ok{background:var(--ok)!important;border-color:var(--ok)!important;}
+.btn.warn{background:#b26a00!important;border-color:#b26a00!important;}
+.badge{background:#e9f2f7!important;color:var(--az2)!important;border-color:var(--borde)!important;}
+.badge.ef{background:#e7f4ec!important;color:var(--ok)!important;border-color:#c3e3cf!important;}
+.badge.noef{background:#f2f5f8!important;color:var(--txt2)!important;}
+.aviso{border-left:4px solid #e0a100;border-radius:8px!important;}
+.lista, .scroll{border-color:var(--borde)!important;border-radius:10px!important;}
+.fila{border-bottom-color:var(--borde)!important;}
+.fila.cab{background:var(--az2)!important;color:#fff!important;}
+.fila:not(.cab):nth-child(odd){background:#fafcfd;}
+.seg label{border-color:#c9d6df!important;border-radius:8px!important;color:var(--txt);}
+.hora, .obs{min-height:38px!important;}
+.hora:disabled{background:#f2f5f8!important;}
+.tabla td{border-bottom-color:#e3e9ee!important;}
+#overlay{background:rgba(21,55,75,.45)!important;}
+@media (max-width:760px){
+  .fila{border-color:var(--borde)!important;border-radius:10px!important;}
+  .fila:not(.cab):nth-child(odd){background:#fff;}
+}
+</style>
+
+</head>
+<body>
+<header>
+  <img src="../img/escudo.png" alt="Escudo">
+  <div>
+    <h1>Asistencia diaria de estudiantes</h1>
+    <p>Parte diario de preceptoría · Escuela Provincial N° 7733</p>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="carga">Cargar asistencia</button>
+    <button class="tab-btn" data-tab="ver">Ver / modificar</button>
+  </div>
+
+  <!-- ===================== CARGA ===================== -->
+  <section id="tab-carga" class="tab-pane active">
+    <div class="card">
+      <div class="filtros">
+        <div><label class="lbl" for="fecha">Fecha</label><input id="fecha" type="date"></div>
+        <div><label class="lbl" for="ciclo">Ciclo lectivo</label><input id="ciclo" inputmode="numeric" maxlength="4"></div>
+        <div class="ancho"><label class="lbl" for="curso">Curso / División</label><select id="curso"></select></div>
+        <div class="ancho"><button id="btnCargar" class="btn full">Cargar estudiantes</button></div>
+      </div>
+      <div class="badges">
+        <span class="badge" id="cInfo">Sin curso cargado</span>
+        <span class="badge" id="cEF" style="display:none"></span>
+        <span class="badge" id="cTot">Totales: —</span>
+      </div>
+      <div class="aviso" id="cAviso"></div>
+    </div>
+
+    <div class="card">
+      <div class="acciones" style="margin:0 0 10px">
+        <button class="btn sec" data-masivo="P">Todos P</button>
+        <button class="btn sec" data-masivo="A">Todos A</button>
+        <button class="btn sec" data-masivo="J">Todos J</button>
+        <button class="btn sec" data-masivo="T">Todos T</button>
+      </div>
+      <div id="listaCarga"><div class="vacio">Elegí fecha y curso y tocá «Cargar estudiantes».</div></div>
+      <div class="acciones">
+        <button id="btnGuardar" class="btn ok full" disabled>Guardar parte diario</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== VER / MODIFICAR ===================== -->
+  <section id="tab-ver" class="tab-pane">
+    <div class="card">
+      <div class="filtros">
+        <div><label class="lbl" for="vFecha">Fecha</label><input id="vFecha" type="date"></div>
+        <div><label class="lbl" for="vCiclo">Ciclo lectivo</label><input id="vCiclo" inputmode="numeric" maxlength="4"></div>
+        <div class="ancho"><label class="lbl" for="vCurso">Curso / División</label><select id="vCurso"></select></div>
+        <div class="ancho"><button id="btnVer" class="btn full">Ver asistencia</button></div>
+      </div>
+      <div class="badges">
+        <span class="badge" id="vInfo">Sin búsqueda realizada</span>
+        <span class="badge" id="vEF" style="display:none"></span>
+        <span class="badge" id="vTot">Totales: —</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div id="listaVer"><div class="vacio">No hay registros para mostrar.</div></div>
+      <div class="acciones">
+        <button id="btnModificar" class="btn warn" style="display:none">Guardar modificaciones</button>
+        <button id="btnPdfDia" class="btn sec" style="display:none">PDF del día</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <div class="badges" style="margin:0">
+          <span class="badge" id="aInfo">Asistencia acumulada</span>
+          <span class="badge" id="aTot">Resumen: —</span>
+        </div>
+        <button id="btnPdfAcum" class="btn sec" style="display:none">PDF acumulada</button>
+      </div>
+      <div class="scroll">
+        <table class="tabla">
+          <thead><tr><th style="text-align:left">Estudiante</th><th>Asiste</th><th>Total</th><th>%</th><th>EF asiste</th><th>EF total</th><th>% EF</th></tr></thead>
+          <tbody id="tbAcum"><tr><td colspan="7" class="vacio">Sin datos.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="overlay"><div class="spinner"></div><div id="overlayTxt">Cargando…</div></div>
+<div id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const ESTADOS = ["P","A","J","T","R"];
+  const CURSOS_BASE = ["1°1°","1°2°","2°1°","2°2°","3°1°","3°2°","4°1°","4°2°","5°1°","5°2°","5°3°","6°1°","6°2°","6°3°"];
+  const LS = "SIGED7733_PARTE_BORRADOR:";
+
+  /* ---------------- utilidades ---------------- */
+  function esc(s){ return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  function sid(v){ return String(v || "").replace(/[^a-zA-Z0-9_-]/g, "_"); }
+  function hoy(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+  function dmy(iso){ const m=String(iso||"").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3]+"/"+m[2]+"/"+m[1] : iso; }
+
+  let spin = 0;
+  function spinner(on, txt){
+    spin = Math.max(0, spin + (on ? 1 : -1));
+    if (txt) $("overlayTxt").textContent = txt;
+    $("overlay").style.display = spin ? "flex" : "none";
+  }
+  let tToast = null;
+  function toast(msg, err){
+    const t = $("toast");
+    t.className = err ? "err" : "";
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(tToast);
+    tToast = setTimeout(() => { t.style.display = "none"; }, err ? 6000 : 3500);
+  }
+  function run(fn, args, ok, txt){
+    spinner(true, txt);
+    google.script.run
+      .withSuccessHandler(r => { spinner(false); ok(r); })
+      .withFailureHandler(e => { spinner(false); toast((e && e.message) || String(e), true); })[fn](...args);
+  }
+  function filtros(pre){
+    const fecha = $(pre === "c" ? "fecha" : "vFecha").value;
+    const ciclo = $(pre === "c" ? "ciclo" : "vCiclo").value.trim();
+    const curso = $(pre === "c" ? "curso" : "vCurso").value;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return { err: "Fecha inválida." };
+    if (!/^\d{4}$/.test(ciclo)) return { err: "Ciclo lectivo inválido (AAAA)." };
+    if (!curso) return { err: "Elegí un curso." };
+    return { fecha, ciclo, curso };
+  }
+
+  /* ---------------- lista reutilizable (carga y ver) ---------------- */
+  function Lista(cont, pre, alCambiar){
+    this.cont = cont; this.pre = pre; this.alCambiar = alCambiar;
+    this.est = []; this.st = {}; this.ef = false;
+    cont.addEventListener("change", e => this._cambio(e));
+    cont.addEventListener("input", e => { if (e.target.classList.contains("obs")) this._cambio(e); });
+  }
+  Lista.prototype.cargar = function(estudiantes, estados, ef){
+    this.est = estudiantes; this.st = estados || {}; this.ef = !!ef;
+    this.dibujar();
+  };
+  Lista.prototype.dibujar = function(){
+    if (!this.est.length){ this.cont.innerHTML = '<div class="vacio">No hay estudiantes para mostrar.</div>'; this.alCambiar(); return; }
+    const p = this.pre, ef = this.ef;
+    const filas = this.est.map(e => {
+      const leg = String(e.legajo), id = p + sid(leg), s = this.st[leg] || {};
+      const est = s.estado || "";
+      const segE = ESTADOS.map(x =>
+        `<input type="radio" id="${id}_${x}" name="${id}_e" value="${x}"${est===x?" checked":""}><label for="${id}_${x}" class="${x}">${x}</label>`).join("");
+      const efv = s.edfi || (ef ? "SI" : "");
+      const segF = ["SI","NO"].map(x =>
+        `<input type="radio" id="${id}_ef${x}" name="${id}_f" value="${x}"${efv===x?" checked":""}${ef?"":" disabled"}><label for="${id}_ef${x}" class="${x}">${x}</label>`).join("");
+      return `<div class="fila${est?"":" sin"}" data-leg="${esc(leg)}">
+        <div class="nom">${esc(e.nombre)}<small>Legajo ${esc(leg)}${s.ts ? " · guardado " + esc(s.ts) : ""}</small></div>
+        <div class="seg">${segE}</div>
+        <div class="celda-hora${est==="R"?" activa":""}" data-t="Hora de retiro"><input type="time" class="hora" value="${esc(s.horaRetiro||"")}"${est==="R"?"":" disabled"}></div>
+        <div class="celda-ef${ef?"":" noef"}" data-t="Educación Física"><div class="seg">${segF}</div></div>
+        <div><input class="obs" placeholder="Observación" value="${esc(s.obs||"")}"></div>
+      </div>`;
+    }).join("");
+    this.cont.innerHTML = '<div class="lista"><div class="fila cab"><div>Estudiante</div><div>Asistencia</div><div>Hora retiro</div><div>Ed. Física</div><div>Observación</div></div>' + filas + '</div>';
+    this.alCambiar();
+  };
+  Lista.prototype._cambio = function(e){
+    const fila = e.target.closest(".fila[data-leg]"); if (!fila) return;
+    const leg = fila.getAttribute("data-leg");
+    const s = this.st[leg] = this.st[leg] || {};
+    const t = e.target;
+    if (t.type === "radio" && t.name.endsWith("_e")){
+      s.estado = t.value;
+      fila.classList.remove("sin");
+      const hr = fila.querySelector(".hora"), celda = fila.querySelector(".celda-hora");
+      if (s.estado === "R"){ hr.disabled = false; celda.classList.add("activa"); hr.focus(); }
+      else {
+        hr.disabled = true; hr.value = ""; s.horaRetiro = ""; celda.classList.remove("activa");
+        if (/^Retiro anticipado/i.test(s.obs || "")){ s.obs = ""; fila.querySelector(".obs").value = ""; }
+      }
+    } else if (t.type === "radio" && t.name.endsWith("_f")){
+      s.edfi = t.value;
+    } else if (t.classList.contains("hora")){
+      s.horaRetiro = t.value;
+    } else if (t.classList.contains("obs")){
+      s.obs = t.value;
+    }
+    this.alCambiar();
+  };
+  Lista.prototype.todos = function(estado){
+    this.est.forEach(e => {
+      const s = this.st[e.legajo] = this.st[e.legajo] || {};
+      s.estado = estado; s.horaRetiro = "";
+    });
+    this.dibujar();
+  };
+  Lista.prototype.totales = function(){
+    const c = { P:0, A:0, J:0, T:0, R:0, faltan:0 };
+    this.est.forEach(e => { const x = (this.st[e.legajo] || {}).estado; if (x) c[x]++; else c.faltan++; });
+    const a = c.P + c.T + c.R, i = c.A + c.J;
+    c.porc = (a + i) ? Math.round(a / (a + i) * 1000) / 10 : null;
+    return c;
+  };
+  Lista.prototype.texto = function(){
+    const c = this.totales();
+    return `P ${c.P} · A ${c.A} · J ${c.J} · T ${c.T} · R ${c.R} · ${c.porc === null ? "—" : c.porc + "%"}` + (c.faltan ? ` · Faltan ${c.faltan}` : " · Completo ✓");
+  };
+  /** Devuelve {items} o {err, leg} */
+  Lista.prototype.items = function(){
+    const items = [];
+    for (const e of this.est){
+      const leg = String(e.legajo), s = this.st[leg] || {};
+      if (!s.estado) return { err: "Falta la asistencia de " + e.nombre, leg };
+      if (s.estado === "R" && !/^\d{2}:\d{2}$/.test(s.horaRetiro || "")) return { err: "Falta la hora de retiro de " + e.nombre, leg };
+      let obs = (s.obs || "").trim();
+      if (s.estado === "R" && !obs) obs = "Retiro anticipado: " + s.horaRetiro;
+      items.push({
+        legajo: leg, estudiante: e.nombre, estado: s.estado,
+        horaRetiro: s.estado === "R" ? s.horaRetiro : "",
+        edfi: this.ef ? (s.edfi || "SI") : "",
+        obs
+      });
+    }
+    return { items };
+  };
+  Lista.prototype.irA = function(leg){
+    const f = this.cont.querySelector('.fila[data-leg="' + CSS.escape(leg) + '"]');
+    if (f){ f.scrollIntoView({ behavior: "smooth", block: "center" }); f.classList.add("sin"); }
+  };
+
+  /* ---------------- CARGA ---------------- */
+  let ctxCarga = null;
+  const LC = new Lista($("listaCarga"), "c", () => {
+    $("cTot").textContent = "Totales: " + LC.texto();
+    guardarBorrador();
+  });
+
+  function claveBorrador(){ return ctxCarga ? LS + [ctxCarga.fecha, ctxCarga.ciclo, ctxCarga.curso].join("|") : ""; }
+  let tBor = null;
+  function guardarBorrador(){
+    clearTimeout(tBor);
+    tBor = setTimeout(() => { const k = claveBorrador(); if (k) try{ localStorage.setItem(k, JSON.stringify({ ts: Date.now(), st: LC.st })); }catch(e){} }, 500);
+  }
+  function leerBorrador(){
+    const k = claveBorrador(); if (!k) return null;
+    try{ const b = JSON.parse(localStorage.getItem(k) || "null"); if (b && Date.now() - b.ts < 86400000) return b; }catch(e){}
+    return null;
+  }
+  function borrarBorrador(){ const k = claveBorrador(); if (k) try{ localStorage.removeItem(k); }catch(e){} }
+
+  function cargar(){
+    const f = filtros("c"); if (f.err) return toast(f.err, true);
+    run("api_prepararCarga", [f.fecha, f.ciclo, f.curso], r => {
+      if (!r || !r.ok) return toast((r && r.msg) || "No se pudo cargar.", true);
+      ctxCarga = f;
+      const estados = {};
+      (r.existentes || []).forEach(x => { estados[x.legajo] = { estado: x.estado, horaRetiro: x.horaRetiro, edfi: x.edfi, obs: x.obs, ts: x.ts }; });
+      // estudiantes con registro que ya no figuran (pase): se agregan para no perderlos
+      const lista = r.estudiantes.slice();
+      const set = new Set(lista.map(e => String(e.legajo)));
+      (r.existentes || []).forEach(x => { if (!set.has(x.legajo)) lista.push({ legajo: x.legajo, nombre: x.estudiante }); });
+
+      const bor = leerBorrador();
+      if (bor && bor.st) Object.keys(bor.st).forEach(k => { estados[k] = Object.assign({}, estados[k], bor.st[k]); });
+
+      LC.cargar(lista, estados, r.efHabilitado);
+      $("cInfo").textContent = `${lista.length} estudiantes · ${f.curso} · ${dmy(f.fecha)}`;
+      const be = $("cEF"); be.style.display = "inline-block";
+      be.className = "badge " + (r.efHabilitado ? "ef" : "noef");
+      be.textContent = r.efHabilitado ? "Con Educación Física" + (r.efDetalle ? " · " + r.efDetalle : "") : "Sin Educación Física (según Horarios)";
+      be.title = be.textContent;
+      const av = $("cAviso");
+      if (r.existentes && r.existentes.length){
+        av.style.display = "block";
+        av.textContent = "Este parte ya fue cargado (" + r.existentes.length + " registros). Si guardás, se actualiza.";
+        $("btnGuardar").textContent = "Actualizar parte diario";
+      } else if (bor){
+        av.style.display = "block"; av.textContent = "Se recuperaron marcas sin guardar de este curso y fecha.";
+        $("btnGuardar").textContent = "Guardar parte diario";
+      } else {
+        av.style.display = "none";
+        $("btnGuardar").textContent = "Guardar parte diario";
+      }
+      $("btnGuardar").disabled = !lista.length;
+    }, "Cargando estudiantes…");
+  }
+
+  function guardar(){
+    if (!ctxCarga) return toast("Primero cargá estudiantes.", true);
+    const f = filtros("c");
+    if (f.err) return toast(f.err, true);
+    if (f.fecha !== ctxCarga.fecha || f.curso !== ctxCarga.curso || f.ciclo !== ctxCarga.ciclo){
+      return toast("Cambiaste la fecha o el curso: volvé a tocar «Cargar estudiantes».", true);
+    }
+    const r = LC.items();
+    if (r.err){ LC.irA(r.leg); return toast(r.err, true); }
+    $("btnGuardar").disabled = true;
+    run("api_guardarParte", [{ fecha: f.fecha, ciclo: f.ciclo, curso: f.curso, items: r.items }], res => {
+      $("btnGuardar").disabled = false;
+      if (!res || !res.ok) return toast((res && res.msg) || "No se pudo guardar.", true);
+      borrarBorrador();
+      toast(res.msg || "Parte diario guardado.");
+      $("vFecha").value = f.fecha; $("vCiclo").value = f.ciclo; $("vCurso").value = f.curso;
+      mostrarTab("ver");
+      ver();
+    }, "Guardando parte diario…");
+  }
+
+  /* ---------------- VER / MODIFICAR ---------------- */
+  let ctxVer = null;
+  const LV = new Lista($("listaVer"), "v", () => { $("vTot").textContent = "Totales: " + LV.texto(); });
+
+  function ver(){
+    const f = filtros("v"); if (f.err) return toast(f.err, true);
+    run("api_verAsistenciaCompleto", [f.fecha, f.ciclo, f.curso], r => {
+      if (!r || !r.ok) return toast((r && r.msg) || "No se pudo obtener la asistencia.", true);
+      ctxVer = f;
+      const d = r.dia;
+      const est = d.items.map(x => ({ legajo: x.legajo, nombre: x.estudiante }));
+      const estados = {};
+      d.items.forEach(x => { estados[x.legajo] = { estado: x.estado, horaRetiro: x.horaRetiro, edfi: x.edfi, obs: x.obs, ts: x.ts }; });
+      LV.cargar(est, estados, r.efHabilitado);
+      if (!est.length) $("listaVer").innerHTML = '<div class="vacio">No hay asistencia cargada para ' + esc(f.curso) + ' el ' + esc(dmy(f.fecha)) + '.</div>';
+      $("vInfo").textContent = est.length ? `${est.length} registros · ${f.curso} · ${dmy(f.fecha)}` : "Sin registros";
+      const be = $("vEF"); be.style.display = "inline-block";
+      be.className = "badge " + (r.efHabilitado ? "ef" : "noef");
+      be.textContent = r.efHabilitado ? "Con Educación Física" + (r.efDetalle ? " · " + r.efDetalle : "") : "Sin Educación Física (según Horarios)";
+      be.title = be.textContent;
+      $("btnModificar").style.display = est.length ? "inline-block" : "none";
+      $("btnPdfDia").style.display = est.length ? "inline-block" : "none";
+      dibujarAcumulada(r.acumulada);
+    }, "Buscando asistencia…");
+  }
+
+  function dibujarAcumulada(a){
+    const tb = $("tbAcum");
+    const items = (a && a.items) || [];
+    if (!items.length){
+      tb.innerHTML = '<tr><td colspan="7" class="vacio">Sin asistencia acumulada para este curso.</td></tr>';
+      $("aInfo").textContent = "Asistencia acumulada"; $("aTot").textContent = "Resumen: —";
+      $("btnPdfAcum").style.display = "none";
+      return;
+    }
+    const pct = v => v === "" ? "—" : v + "%";
+    tb.innerHTML = items.map(i => `<tr><td>${esc(i.estudiante)}</td><td>${i.asiste}</td><td>${i.total}</td>
+      <td class="${i.porc !== "" && i.porc < 80 ? "bajo" : ""}">${pct(i.porc)}</td><td>${i.efAsiste}</td><td>${i.efTotal}</td>
+      <td class="${i.porcEF !== "" && i.porcEF < 80 ? "bajo" : ""}">${pct(i.porcEF)}</td></tr>`).join("");
+    const r = a.resumen || {};
+    $("aInfo").textContent = `Acumulada · ${items.length} estudiantes · ${a.curso}`;
+    $("aTot").textContent = `Promedio ${pct(r.promedio)} · EF ${pct(r.promedioEF)}`;
+    $("btnPdfAcum").style.display = "inline-block";
+  }
+
+  function modificar(){
+    if (!ctxVer) return;
+    const r = LV.items();
+    if (r.err){ LV.irA(r.leg); return toast(r.err, true); }
+    run("api_modificarAsistencia", [{ fecha: ctxVer.fecha, ciclo: ctxVer.ciclo, curso: ctxVer.curso, items: r.items }], res => {
+      if (!res || !res.ok) return toast((res && res.msg) || "No se pudieron guardar los cambios.", true);
+      toast(res.msg || "Asistencia modificada.");
+      ver();
+    }, "Guardando cambios…");
+  }
+
+  function descargar(b64, nombre, mime){
+    const bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([bytes], { type: mime || "application/pdf" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = nombre; a.style.display = "none";
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+  }
+  function pdfDia(){
+    if (!ctxVer) return;
+    run("api_exportarAsistenciaPDF", [ctxVer.fecha, ctxVer.ciclo, ctxVer.curso], r => {
+      if (!r || !r.ok) return toast((r && r.msg) || "No se pudo generar el PDF.", true);
+      if (r.base64) descargar(r.base64, r.fileName, r.mimeType);
+      else if (r.url) window.open(r.url, "_blank");
+      toast(r.msg || "PDF generado.");
+    }, "Generando PDF…");
+  }
+  function pdfAcum(){
+    if (!ctxVer) return;
+    run("api_exportarAsistenciaAcumuladaPDF", [ctxVer.ciclo, ctxVer.curso], r => {
+      if (!r || !r.ok) return toast((r && r.msg) || "No se pudo generar el PDF.", true);
+      descargar(r.base64, r.fileName, r.mimeType);
+      toast(r.msg || "PDF generado.");
+    }, "Generando PDF…");
+  }
+
+  /* ---------------- pestañas e inicio ---------------- */
+  function mostrarTab(t){
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === t));
+    document.querySelectorAll(".tab-pane").forEach(p => p.classList.toggle("active", p.id === "tab-" + t));
+    if (t === "ver" && !ctxVer){
+      if ($("fecha").value) $("vFecha").value = $("fecha").value;
+      if ($("ciclo").value) $("vCiclo").value = $("ciclo").value;
+      if ($("curso").value) $("vCurso").value = $("curso").value;
+    }
+  }
+  function llenarCursos(cursos){
+    ["curso","vCurso"].forEach(id => {
+      const sel = $(id), prev = sel.value;
+      sel.innerHTML = '<option value="">Seleccione…</option>' + cursos.map(c => `<option>${esc(c)}</option>`).join("");
+      if (prev && cursos.indexOf(prev) >= 0) sel.value = prev;
+    });
+  }
+  function actualizarCursos(){
+    const ciclo = $("ciclo").value.trim();
+    if (!/^\d{4}$/.test(ciclo)) return;
+    google.script.run.withSuccessHandler(r => { if (r && r.ok && r.cursos && r.cursos.length) llenarCursos(r.cursos); })
+      .api_listarCursosPorCiclo(ciclo);
+  }
+
+  document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => mostrarTab(b.dataset.tab)));
+  $("btnCargar").addEventListener("click", cargar);
+  $("btnGuardar").addEventListener("click", guardar);
+  $("btnVer").addEventListener("click", ver);
+  $("btnModificar").addEventListener("click", modificar);
+  $("btnPdfDia").addEventListener("click", pdfDia);
+  $("btnPdfAcum").addEventListener("click", pdfAcum);
+  document.querySelectorAll("[data-masivo]").forEach(b => b.addEventListener("click", () => {
+    if (!LC.est.length) return toast("Primero cargá estudiantes.", true);
+    LC.todos(b.dataset.masivo);
+  }));
+  $("ciclo").addEventListener("change", actualizarCursos);
+  ["fecha","curso","ciclo"].forEach(id => $(id).addEventListener("change", () => {
+    if (ctxCarga) $("cAviso").style.display = "block", $("cAviso").textContent = "Cambiaste la fecha o el curso: tocá «Cargar estudiantes».";
+  }));
+  window.addEventListener("beforeunload", e => {
+    if (ctxCarga && LC.est.length && Object.keys(LC.st).length && leerBorrador()){ e.preventDefault(); e.returnValue = ""; }
+  });
+
+  const h = hoy(), anio = String(new Date().getFullYear());
+  $("fecha").value = h; $("vFecha").value = h;
+  $("ciclo").value = anio; $("vCiclo").value = anio;
+  llenarCursos(CURSOS_BASE);
+  actualizarCursos();
+})();
+</script>
+
+<!-- ===================== TEMA INSTITUCIONAL SIGED: franja, pie e íconos ===================== -->
+<script>
+(function(){
+  var P = {
+    teacher:'<rect x="2" y="3" width="20" height="13" rx="1"/><path d="M8 21l4-5 4 5M7 8h6M7 11h4"/>',
+    cap:'<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5M22 10v6"/>',
+    userplus:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>',
+    folder:'<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
+    clipboard:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M8 12h8M8 16h5"/>'
+  };
+  function svg(n){
+    return '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (P[n] || P.clipboard) + '</svg>';
+  }
+  function icono(t){
+    t = String(t || "").toLowerCase();
+    if (/nuevo/.test(t)) return "userplus";
+    if (/docente|profesor/.test(t)) return "teacher";
+    if (/documenta/.test(t)) return "folder";
+    if (/estudiante|alumno/.test(t)) return "cap";
+    return "clipboard";
+  }
+  /* Tarjetas de menú: el emoji del título pasa a ícono de línea */
+  function iconosMenu(){
+    document.querySelectorAll(".menu-card h3").forEach(function(h){
+      if (h.querySelector(".mc-ico")) return;
+      var n = Array.prototype.find.call(h.childNodes, function(x){ return x.nodeType === 3 && x.textContent.trim(); });
+      if (n){
+        try{ n.textContent = n.textContent.replace(/^\s*(?:\p{Extended_Pictographic}|️|‍|\s)+/u, ""); }catch(e){}
+      }
+      var s = document.createElement("span");
+      s.className = "mc-ico";
+      s.innerHTML = svg(icono(h.textContent));
+      h.insertBefore(s, h.firstChild);
+    });
+  }
+  function fecha(){
+    try{
+      var t = new Date().toLocaleDateString("es-AR", { weekday:"long", day:"numeric", month:"long", year:"numeric" });
+      return t.charAt(0).toUpperCase() + t.slice(1);
+    }catch(e){ return ""; }
+  }
+  function iniciar(){
+    if (!document.querySelector(".inst-strip")){
+      var f = document.createElement("div");
+      f.className = "inst-strip";
+      f.innerHTML = '<span>Provincia del Chubut · Ministerio de Educación</span><span class="f">' + fecha() + '</span>';
+      document.body.insertBefore(f, document.body.firstChild);
+
+      var pie = document.createElement("footer");
+      pie.className = "inst-footer";
+      pie.innerHTML = "<b>SIGED®</b> · Escuela Provincial N° 7733 · Puerto Madryn, Chubut";
+      var destino = document.getElementById("contenido") || document.getElementById("appContainer") || document.body;
+      destino.appendChild(pie);
+    }
+    iconosMenu();
+    if (window.MutationObserver){
+      var tmr = null;
+      new MutationObserver(function(){ clearTimeout(tmr); tmr = setTimeout(iconosMenu, 60); })
+        .observe(document.body, { childList:true, subtree:true });
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
+  else iniciar();
+})();
+</script>
+
+<script>SIGEDApp.arrancar("");</script>
+</body>
+</html>

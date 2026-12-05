@@ -1,0 +1,1867 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script src="../js/config.js"></script><script src="../js/db.js"></script><script src="../js/core.js"></script><script src="../js/shim.js"></script><script>SIGEDApp.modulo("registros");</script>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>SIGED 7733 – Gestión de Estudiantes</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --c1:#1E4A63;
+  --c2:#009CD9;
+  --bg:#f4fafa;
+  --txt:#103f3f;
+  --ok:#0a7d4f;
+  --err:#c0392b;
+}
+
+*{box-sizing:border-box;font-family:'Lato',sans-serif}
+body{margin:0;background:var(--bg);color:var(--txt)}
+
+#menu{
+  position:fixed;top:0;left:0;bottom:0;
+  width:240px;background:var(--c1);color:white;padding:20px 10px;
+}
+#menu h2{text-align:center;margin-bottom:25px}
+.menu-btn{
+  width:100%;padding:12px;margin:10px 0;
+  background:var(--c2);border:none;border-radius:8px;
+  color:white;font-weight:600;cursor:pointer
+}
+
+#contenido{margin-left:260px;padding:20px}
+.section{display:none}
+
+.card{
+  background:white;padding:20px;border-radius:12px;
+  box-shadow:0 3px 12px rgba(0,0,0,.15)
+}
+
+label{font-weight:600;display:block;margin-top:10px}
+input,select{
+  width:100%;padding:10px;margin-top:5px;margin-bottom:15px;
+  border:1px solid #bbb;border-radius:8px
+}
+
+button{
+  padding:10px 16px;border:none;border-radius:8px;
+  background:var(--c1);color:white;cursor:pointer
+}
+button:hover{background:#23556e}
+
+#overlay{
+  position:fixed;        /* 🔑 NO absolute */
+  inset:0;               /* top:0 right:0 bottom:0 left:0 */
+  background:rgba(0,0,0,.45);
+  display:none;
+  align-items:center;
+  justify-content:center;
+  z-index:2147483647;
+}
+
+
+
+#toast{
+  position:fixed;
+  bottom:20px;
+  right:20px;
+  left:auto;
+  max-width:min(92vw,520px);
+  white-space:pre-line;
+  transition:opacity .3s;
+  background:var(--ok);
+  color:white;
+  padding:14px 20px;
+  border-radius:10px;
+  display:none;
+  font-weight:700;
+  z-index:2147483647;
+  pointer-events:auto;
+  opacity:1;
+}
+#toast.err{ background:var(--err); }
+
+.modal{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.55);
+  justify-content:center;
+  align-items:center;
+  z-index:1000001;
+}
+.modal-content{
+  background:white;
+  padding:25px;
+  border-radius:14px;
+  width:90%;
+  max-width:450px;
+  text-align:center;
+}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--txt);
+  position:relative;   /* 🔑 CLAVE */
+  min-height:100vh;    /* 🔑 CLAVE */
+}
+/* ============================================================
+   SPINNER – OBLIGATORIO
+============================================================ */
+.spinner{
+  width:64px;
+  height:64px;
+  border:6px solid rgba(255,255,255,.3);
+  border-top:6px solid #ffffff;
+  border-radius:50%;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin{
+  from{ transform:rotate(0deg); }
+  to{ transform:rotate(360deg); }
+}
+
+</style>
+
+<!-- ===================== TEMA INSTITUCIONAL SIGED (igual a la plataforma) ===================== -->
+<style id="siged-tema">
+:root{
+  --c1:#1E4A63; --c2:#029CDC;
+  --az:#15374b; --az2:#1E4A63; --cel:#029CDC; --oro:#c8a24a;
+  --bg:#f2f5f8; --borde:#dbe3ea; --txt:#1d2b36; --txt2:#5b6b78;
+  --ok:#1b7f4f; --err:#b3261e;
+  --sombra:0 1px 2px rgba(16,40,58,.06),0 4px 14px rgba(16,40,58,.06);
+  --sombra2:0 2px 4px rgba(16,40,58,.08),0 10px 26px rgba(16,40,58,.12);
+}
+html,body{background:var(--bg)!important;}
+body{color:var(--txt);font-family:'Lato',sans-serif;font-size:15px;line-height:1.45;}
+body *{font-family:inherit;}
+
+/* ---------- Franja y pie institucional ---------- */
+.inst-strip{
+  display:flex;justify-content:space-between;gap:12px;
+  background:var(--az);color:#cfdde6;font-size:12px;letter-spacing:.04em;text-transform:uppercase;padding:6px 24px;
+}
+.inst-strip .f{text-transform:none;letter-spacing:0;}
+.inst-footer{margin-top:28px;padding:16px 24px;text-align:center;color:var(--txt2);font-size:12.5px;
+  border-top:1px solid var(--borde);background:#fff;}
+.inst-footer b{color:var(--az);}
+
+/* ---------- Encabezados de cada página ---------- */
+body > header, body > .header, #header, .siged-cab{
+  background:#fff!important;color:var(--txt)!important;
+  border-bottom:1px solid var(--borde)!important;position:relative;
+  box-shadow:0 1px 0 rgba(0,0,0,.02);
+}
+body > header::after, body > .header::after, .siged-cab::after{
+  content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;
+  background:linear-gradient(90deg,var(--az2) 0 60%,var(--cel) 60% 85%,var(--oro) 85% 100%);
+}
+body > header h1, body > .header h1, body > .header div[style*="font-size:20px"], #header h1{
+  color:var(--az)!important;font-weight:700;font-size:19px!important;
+}
+body > header p, body > .header div[style*="font-size:13px"]{color:var(--txt2)!important;opacity:1!important;}
+body > header img, body > .header img{
+  height:50px!important;width:50px!important;object-fit:contain;border-radius:50%!important;
+  background:#fff!important;padding:3px!important;border:1px solid var(--borde);
+}
+.sep{display:none;}
+
+/* ---------- Tarjetas ---------- */
+.card, .modulo-content, .menu-card, .blockGroup{
+  border-radius:12px!important;border:1px solid var(--borde);box-shadow:var(--sombra)!important;
+}
+.card{background:#fff;}
+h1,h2,h3{color:var(--az);}
+
+/* ---------- Campos ---------- */
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=button]):not([type=submit]),
+select, textarea{
+  border:1px solid #c9d6df!important;border-radius:8px!important;background:#fff;color:var(--txt);
+  font-size:14.5px;min-height:40px;
+}
+select[multiple]{min-height:96px;}
+textarea{min-height:80px;}
+input:focus, select:focus, textarea:focus{
+  outline:none!important;border-color:var(--cel)!important;box-shadow:0 0 0 3px rgba(2,156,220,.18)!important;
+}
+label{color:var(--az2);font-weight:700;font-size:13.5px;}
+input[type=checkbox], input[type=radio]{accent-color:var(--az2);}
+
+/* ---------- Botones ---------- */
+button{
+  border-radius:8px!important;font-weight:700;font-size:14px;cursor:pointer;
+  min-height:40px;transition:filter .15s, box-shadow .15s, background .15s;
+}
+button:hover:not(:disabled){filter:brightness(1.08);}
+button:active:not(:disabled){transform:scale(.98);}
+button:disabled{opacity:.5;cursor:not-allowed;}
+button:focus-visible{outline:3px solid #ffb300;outline-offset:2px;}
+
+/* ---------- Tablas ---------- */
+table{border-collapse:collapse;}
+thead th{background:var(--az2)!important;color:#fff!important;font-weight:700;}
+tbody tr:nth-child(even) td{background-color:#f7fafc;}
+tbody tr:hover td{background-color:#eef6fb;}
+td, th{border-color:#e3e9ee;}
+.table-wrap, .tabla-wrap, #tablaContainer{border-radius:10px;border:1px solid var(--borde);}
+
+/* ---------- Modales, avisos y carga ---------- */
+.modal-content, #modal, #modal .box, #confirmModal, #errorModal, #docenteModal, #secModal{
+  border-radius:12px!important;box-shadow:var(--sombra2)!important;
+}
+#toast, .toast{border-radius:8px!important;box-shadow:var(--sombra2)!important;font-weight:700;}
+.toast.ok, #toast.ok, .toast-ok{background:var(--ok)!important;}
+.toast.err, #toast.err, .toast-err{background:var(--err)!important;}
+
+/* ---------- Íconos de línea en tarjetas de menú ---------- */
+.mc-ico{flex:0 0 46px;width:46px;height:46px;border-radius:10px;background:#e9f2f7;color:var(--az2);
+  display:inline-flex;align-items:center;justify-content:center;font-size:22px;line-height:0;}
+.mc-ico svg{width:1.1em;height:1.1em;}
+.menu-card h3{display:flex!important;align-items:center;gap:12px;color:var(--az)!important;font-size:17px!important;}
+.menu-card{border-left:4px solid var(--az2)!important;padding:18px!important;}
+.menu-card:hover{transform:none!important;border-left-color:var(--cel)!important;box-shadow:var(--sombra2)!important;}
+.menu-card:hover .mc-ico{background:var(--az2);color:#fff;}
+
+@media (max-width:640px){
+  .inst-strip{font-size:10.5px;justify-content:center;padding:6px 12px;}
+  .inst-strip .f{display:none;}
+}
+@media print{ .inst-strip,.inst-footer{display:none!important;} }
+
+.btn-primary, .btn-primary-action, .btn, #btnActualizar, #btnCicloAceptar, .aceptar{background:var(--az2)!important;color:#fff!important;border:1px solid var(--az2)!important;}
+.btn-secondary-action, .btn-clean, .btn-secondary, .btn3, .btn2, .btn-sec, .cancelar, #btnCicloCancelar{
+  background:#fff!important;color:var(--az2)!important;border:1px solid var(--borde)!important;box-shadow:none!important;}
+.btn-delete, .btn-danger, .btnDanger, #btnCerrarSlide{background:var(--err)!important;color:#fff!important;}
+.btn-volver{background:#fff!important;color:var(--az2)!important;border:1px solid var(--borde)!important;margin-left:10px;}
+.btn-back{background:#fff!important;color:var(--az2)!important;border:1px solid var(--borde)!important;border-radius:8px!important;padding:8px 14px!important;}
+
+/* ----- Gestión de Estudiantes: panel lateral como la plataforma ----- */
+#menu{background:linear-gradient(180deg,var(--az) 0%,#102c3d 100%)!important;width:250px!important;padding:0 10px 16px!important;
+  box-shadow:2px 0 14px rgba(0,0,0,.08);overflow-y:auto;z-index:50;}
+#menu h2{display:flex;align-items:center;gap:10px;color:#fff;font-size:17px;letter-spacing:.04em;text-align:left!important;
+  margin:0 -10px 10px!important;padding:16px;border-bottom:1px solid rgba(255,255,255,.08);}
+#menu h2::before{content:"";width:38px;height:38px;flex:0 0 38px;border-radius:50%;background:#fff url(../img/escudo.png) center/32px no-repeat;}
+#menu .menu-btn{background:none!important;border:none!important;color:#d7e4ec!important;text-align:left;font-size:14px;
+  padding:10px 12px!important;margin:2px 0!important;border-radius:8px!important;position:relative;min-height:0;}
+#menu .menu-btn:hover{background:rgba(255,255,255,.07)!important;color:#fff!important;filter:none;}
+#menu .menu-btn.activo{background:rgba(2,156,220,.18)!important;color:#fff!important;}
+#menu .menu-btn.activo::before{content:"";position:absolute;left:-10px;top:6px;bottom:6px;width:4px;border-radius:0 3px 3px 0;background:var(--cel);}
+#contenido{margin-left:250px!important;padding:22px 26px!important;}
+body:has(#menu) > .inst-strip{margin-left:250px;}
+.siged-cab{padding:14px 20px;border-radius:12px;margin-bottom:18px;border:1px solid var(--borde)!important;overflow:hidden;}
+.siged-cab h1{margin:0;font-size:20px;color:var(--az);} .siged-cab p{margin:2px 0 0;color:var(--txt2);font-size:13.5px;}
+.card h3{margin:0 0 6px;font-size:19px;}
+.card button{margin-top:6px;}
+.modal-content{text-align:left!important;}
+.modal-content h3{margin:0 0 10px;}
+.modal-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:14px;}
+#listaCoincidencias button{background:#fff!important;color:var(--az)!important;border:1px solid var(--borde)!important;}
+#listaCoincidencias button:hover{border-color:var(--cel)!important;background:#f3f9fc!important;}
+#tablaPases th{background:var(--az2)!important;}
+@media (max-width:760px){
+  #menu{position:static!important;width:auto!important;display:flex;flex-wrap:wrap;gap:4px;padding:0 10px 10px!important;}
+  #menu h2{width:calc(100% + 20px);}
+  #menu .menu-btn{width:auto!important;flex:1 1 45%;font-size:13px;}
+  #contenido{margin-left:0!important;padding:14px!important;}
+  body:has(#menu) > .inst-strip{margin-left:0;}
+}
+</style>
+
+</head>
+
+<body>
+
+<!-- ============================================================
+     MENÚ LATERAL
+============================================================ -->
+<div id="menu">
+  <h2>SIGED 7733</h2>
+
+  <button class="menu-btn" onclick="showSection('agregar')">
+    Cargar nuevo / Registrar pase
+  </button>
+
+  <button class="menu-btn" onclick="showSection('sincronizar')">
+    Sincronizar Registros
+  </button>
+
+  <button class="menu-btn" onclick="showSection('ver')">
+    Ver Registro
+  </button>
+
+  <button class="menu-btn" onclick="showSection('pases')">
+    Ver Pases por Ciclo
+  </button>
+
+  <button class="menu-btn" onclick="abrirPromocionSecuencial()">
+    Promocionar Ciclo
+  </button>
+</div>
+
+
+<!-- ============================================================
+     CONTENIDO
+============================================================ -->
+<div id="contenido">
+  <div class="siged-cab"><h1>Gestión de Estudiantes</h1><p>Registros, pases, sincronización y promoción</p></div>
+
+  <!-- =================== AGREGAR / ACTUALIZAR =================== -->
+  <div id="agregar" class="section">
+    <div class="card">
+      <h3>Cargar / Pase / Eliminar</h3>
+
+      <label>Legajo / DNI / Apellido</label>
+      <input id="inpBuscar" type="text">
+
+      <label>Curso</label>
+      <select id="selCurso"></select>
+
+      <label>Ciclo lectivo</label>
+      <input id="inpCiclo" type="number">
+
+      <label id="lblPase" style="display:none;">Institución destino</label>
+      <input id="inpInstitucionPase" type="text" style="display:none;">
+
+      <button onclick="guardarRegistroFront()">Guardar</button>
+      <button onclick="eliminarRegistroFront()" style="background:#d32f2f;margin-left:10px;">Eliminar</button>
+      <button onclick="registrarPaseFront()" style="background:#6a1b9a;margin-left:10px;">Registrar Pase</button>
+
+      <button class="btn-volver" onclick="volverMenu()">Volver</button>
+    </div>
+  </div>
+
+  <!-- =================== SINCRONIZAR =================== -->
+  <div id="sincronizar" class="section">
+    <div class="card">
+      <h3>Sincronizar Curso Completo</h3>
+
+      <label>Curso</label>
+      <select id="selCursoSync"></select>
+
+      <label>Ciclo lectivo</label>
+      <input id="inpCicloSync" type="number">
+
+      <button onclick="sincronizarCursoCompletoFront()">Sincronizar Curso</button>
+      <p style="font-size:13px;opacity:.8;margin:8px 0 0">Actualiza en <b>Datos estudiantes</b> y <b>Datos familiares</b> los datos de la hoja Estudiantes, las previas y la situación final del ciclo anterior. No cambia curso, ciclo, pases ni observaciones.</p>
+      <div id="resSync" style="margin-top:10px;font-size:14px"></div>
+
+      <button class="btn-volver" onclick="volverMenu()">Volver</button>
+    </div>
+  </div>
+<!-- =================== VER REGISTRO =================== -->
+<div id="ver" class="section">
+  <div class="card">
+    <h3>Ver registro</h3>
+
+    <label>Curso</label>
+    <select id="selCursoV"></select>
+
+    <label>Ciclo lectivo</label>
+    <input id="inpCicloV" type="number">
+
+    <button onclick="exportarRegistroPDF()" style="margin-left:10px;">
+      Ver Registro
+    </button>
+
+    <button class="btn-volver" onclick="volverMenu()">Volver</button>
+  </div>
+</div> <!-- ✅ CIERRA #ver -->
+
+<!-- =================== VER PASES =================== -->
+<div id="pases" class="section">
+  <div class="card">
+    <h3>Pases por ciclo lectivo</h3>
+
+    <label>Ciclo lectivo</label>
+    <input id="inpCicloPases" type="number" inputmode="numeric">
+
+    <label>Curso (opcional)</label>
+    <select id="selCursoPases"></select>
+
+    <button onclick="verPasesFront()">Ver pases</button>
+    <button onclick="descargarPasesCSV()" style="background:#2e7d32;margin-left:10px;">Descargar CSV</button>
+
+    <div id="resumenPases" style="margin:12px 0;font-weight:600"></div>
+    <div style="overflow-x:auto">
+      <table id="tablaPases" style="width:100%;border-collapse:collapse;font-size:14px"></table>
+    </div>
+
+    <button class="btn-volver" onclick="volverMenu()">Volver</button>
+  </div>
+</div>
+
+<div id="procesoPromo" class="section">
+  <div class="card" style="text-align:center">
+    <h3>Promocionando estudiantes…</h3>
+    <p>El sistema está procesando los registros.<br>Por favor, espere.</p>
+  </div>
+</div>
+
+</div> <!-- ✅ CIERRA #contenido -->
+<!-- ===================== OVERLAY SPINNER (FUERA DE SECCIONES) ===================== -->
+<div id="overlay">
+  <div style="text-align:center;color:white">
+    <div class="spinner"></div>
+    <div style="margin-top:12px;font-weight:600">
+      Procesando información…
+    </div>
+  </div>
+</div>
+
+
+<!-- ===================== TOAST (FUERA DE SECCIONES) ===================== -->
+<div id="toast"></div>
+
+<!-- ===================== MODALES (FUERA DE SECCIONES) ===================== -->
+<div id="modalTipoPase" class="modal">
+  <div class="modal-content">
+    <h3>Registrar Pase</h3>
+    <p>¿El estudiante se traslada a otro curso dentro de la Escuela o a otra institución?</p>
+    <div class="modal-btns">
+      <button class="aceptar" onclick="abrirPaseInterno()">Dentro de la Escuela</button>
+      <button class="aceptar" onclick="abrirPaseExterno()">A otra Escuela</button>
+      <button class="cancelar" onclick="cerrarModal('modalTipoPase')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div id="modalPaseInterno" class="modal">
+  <div class="modal-content">
+    <h3>Pase dentro de la Escuela</h3>
+
+    <label>Curso nuevo</label>
+    <select id="selCursoNuevo"></select>
+
+    <!-- ✅ NUEVO: SITUACIÓN FINAL -->
+    <div id="wrapSituacionFinal" style="display:none;">
+      <label>Situación final</label>
+      <select id="selSituacionFinal">
+        <option value="">— Seleccione —</option>
+        <option value="PROMUEVE">PROMUEVE</option>
+        <option value="NO PROMUEVE">NO PROMUEVE</option>
+        <option value="HABILITA">HABILITA</option>
+      </select>
+    </div>
+
+    <div class="modal-btns">
+      <button class="aceptar" onclick="confirmarPaseInterno()">Registrar</button>
+      <button class="cancelar" onclick="cerrarModal('modalPaseInterno')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div id="modalPaseExterno" class="modal">
+  <div class="modal-content">
+    <h3>Pase a otra Escuela</h3>
+    <label>Institución destino</label>
+    <input id="inpInstitucionDestino" type="text">
+    <div class="modal-btns">
+      <button class="aceptar" onclick="confirmarPaseExterno()">Registrar</button>
+      <button class="cancelar" onclick="cerrarModal('modalPaseExterno')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div id="modalConfirmarPase" class="modal">
+  <div class="modal-content">
+    <h3>Confirmar Pase</h3>
+
+    <p id="txtConfirmarPase"></p>
+
+    <!-- ✅ NUEVO: FECHA PASE manual -->
+    <label style="text-align:left;">FECHA PASE</label>
+    <input id="inpFechaPase" type="date">
+
+    <div class="modal-btns">
+      <button class="aceptar" onclick="ejecutarPase()">Sí, confirmar</button>
+      <button class="cancelar" onclick="cerrarModal('modalConfirmarPase')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+
+<div id="modalConfirmarGuardar" class="modal">
+  <div class="modal-content">
+    <h3>Confirmar registro</h3>
+    <p id="txtConfirmarGuardar"></p>
+    <div class="modal-btns">
+      <button class="aceptar" onclick="ejecutarGuardar()">Sí, guardar</button>
+      <button class="cancelar" onclick="cerrarModal('modalConfirmarGuardar')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div id="modalPromo" class="modal">
+  <div class="modal-content">
+    <h3>Promoción del estudiante</h3>
+    <p id="txtPromo"></p>
+    <div class="modal-btns">
+      <button class="aceptar" onclick="decisionPromover('PROMUEVE')">Promueve</button>
+      <button class="aceptar" onclick="decisionPromover('NO PROMUEVE')">No promueve</button>
+      <button class="cancelar" onclick="cerrarModal('modalPromo')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div id="modalConfirmarEliminar" class="modal">
+  <div class="modal-content">
+    <h3>Confirmar eliminación</h3>
+
+    <p id="txtConfirmarEliminar"></p>
+
+    <div class="modal-btns">
+      <button class="aceptar" style="background:#d32f2f" onclick="ejecutarEliminar()">
+        Sí, eliminar
+      </button>
+      <button class="cancelar" onclick="cerrarModal('modalConfirmarEliminar')">
+        Cancelar
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     ✅ NUEVO MODAL: INICIAR PROMOCIÓN (Curso + Ciclos)
+     Pegarlo junto al resto de modales (fuera de #contenido)
+============================================================ -->
+<div id="modalIniciarPromocion" class="modal">
+  <div class="modal-content">
+    <h3>Promocionar ciclo</h3>
+
+    <label style="text-align:left;">Curso</label>
+    <select id="selCursoPromo"></select>
+
+    <label style="text-align:left;">Ciclo actual</label>
+    <input id="inpCicloPromoActual" type="number" inputmode="numeric" placeholder="Ej: 2024">
+
+    <label style="text-align:left;">Ciclo siguiente</label>
+    <input id="inpCicloPromoNuevo" type="number" inputmode="numeric" placeholder="Ej: 2025">
+
+    <div class="modal-btns">
+      <button class="aceptar" onclick="confirmarInicioPromocion()">Iniciar</button>
+      <button class="cancelar" onclick="cerrarModal('modalIniciarPromocion')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div id="modalCoincidencias" class="modal">
+
+  <div class="modal-content">
+
+    <h3>Seleccionar estudiante</h3>
+
+    <div id="listaCoincidencias"></div>
+
+    <br>
+
+    <button onclick="cerrarModal('modalCoincidencias')">
+      Cancelar
+    </button>
+
+  </div>
+
+</div>
+
+<!-- ============================================================
+     SCRIPT JS
+============================================================ -->
+<script>
+/* ============================================================
+   SIGED 7733 – FRONTEND SCRIPT (REESCRITO / ROBUSTO)
+   - Spinner con repaint real en iframe
+   - Toast estable
+   - Pre-check de existencia de registro (Datos estudiantes) antes de ELIMINAR y PASE
+   - Agrega ejecutarEliminar() (faltante)
+   - Mantiene IDs y modales existentes
+============================================================ */
+
+/* =========================
+   HELPERS DOM
+========================= */
+const $  = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+const byId = id => document.getElementById(id);
+
+/* =========================
+   SECCIONES / UI
+========================= */
+function showSection(id){
+  $$('.section').forEach(s => s.style.display='none');
+  if (id && byId(id)) byId(id).style.display='block';
+  // panel lateral: resaltar la opción activa
+  $$('#menu .menu-btn').forEach(b => b.classList.toggle('activo', String(b.getAttribute('onclick')||'').indexOf("'" + id + "'") >= 0));
+}
+
+function showToast(msg, type="ok"){
+  const t = byId("toast");
+  if (!t) return;
+
+  t.textContent = String(msg || "");
+  t.className = (type === "err") ? "err" : "";
+  t.style.display = "block";
+  t.style.opacity = "1";
+
+  requestAnimationFrame(()=>{});
+
+  clearTimeout(window.__toastT);
+  const ms = Math.min(9000, 3000 + String(msg||"").length * 25);
+  window.__toastT = setTimeout(()=>{
+    t.style.opacity = "0";
+    setTimeout(()=>{ t.style.display="none"; }, 300);
+  }, ms);
+}
+
+function showSpinner(v){
+  const o = byId("overlay");
+  if (!o) return;
+
+  if (v){
+    o.style.display = "flex";
+    requestAnimationFrame(()=>{});
+  } else {
+    o.style.display = "none";
+  }
+}
+
+function esCursoSiguiente_(origen, destino){
+  const getAnio = c => Number(String(c).split("°")[0] || 0);
+  return getAnio(destino) === getAnio(origen) + 1;
+}
+
+function cerrarModal(id){
+  const m = byId(id);
+  if (m) m.style.display="none";
+}
+
+function volverMenu(){
+  $$('.section').forEach(s => s.style.display='none');
+  $$('#menu .menu-btn').forEach(b => b.classList.remove('activo'));
+  limpiarFormularios();
+}
+
+/* =========================
+   RUNNER con spinner
+========================= */
+function runWithSpinner(runFn){
+  showSpinner(true);
+  setTimeout(() => {
+    try { runFn(); }
+    catch (e){
+      console.error(e);
+      showSpinner(false);
+      showToast("Error inesperado","err");
+    }
+  }, 0);
+}
+
+/* =========================
+   CURSOS
+========================= */
+const CURSOS = [
+  "1°1°","1°2°","1°3°","1°4°","1°5°","1°6°","1°10°","1°11°","1°12°","1°13°","1°14°",
+  "2°1°","2°2°","2°3°","2°4°","2°5°",
+  "3°1°","3°2°","3°3°",
+  "4°1°","4°2°","4°3°",
+  "5°1°","5°2°","5°3°",
+  "6°1°","6°2°","6°3°"
+];
+
+
+/* =========================
+   LIMPIEZA
+========================= */
+function limpiarFormularios(){
+  const CICLOS = ["inpCiclo","inpCicloSync","inpCicloV","inpCicloPases","inpCicloPromoActual","inpCicloPromoNuevo"];
+  $$("input").forEach(i => { if (!CICLOS.includes(i.id)) i.value=""; });
+  $$("select").forEach(s => { s.selectedIndex=0; });
+  window.estudianteSeleccionado = null;
+  window.continuarGuardadoPendiente = false;
+  window.accionPendiente = null;
+  window.tmpGuardar = null;
+}
+
+/* Mismo curso aunque esté escrito "1°1°", "1° 1°" o "1º1º" */
+function cursoClave_(c){
+  const m = String(c || "").match(/(\d+)\D+(\d+)/);
+  return m ? Number(m[1]) + "-" + Number(m[2]) : String(c || "").trim().toLowerCase();
+}
+
+/* =========================
+   PROMESAS utilitarias GAS
+========================= */
+/**************************************************************
+ * BUSCAR ESTUDIANTE
+ * Retorna:
+ * {
+ *   ok:true,
+ *   coincidencias:[]
+ * }
+ **************************************************************/
+function gasGetNombre(criterioBusqueda){
+
+  return new Promise((resolve, reject) => {
+
+    google.script.run
+      .withSuccessHandler(resultado => {
+
+        if (!resultado){
+          reject("No se recibió respuesta del servidor.");
+          return;
+        }
+
+        resolve(resultado);
+
+      })
+      .withFailureHandler(error => {
+
+        const msg =
+          error && error.message
+            ? error.message
+            : String(error);
+
+        reject(msg);
+
+      })
+      .buscarCoincidenciasEstudiante(criterioBusqueda);
+
+  });
+
+}
+
+function gasBuscarCoincidencias(criterioBusqueda){
+
+  return new Promise((resolve, reject) => {
+
+    google.script.run
+      .withSuccessHandler(resolve)
+      .withFailureHandler(reject)
+      .buscarCoincidenciasEstudiante(criterioBusqueda);
+
+  });
+
+}
+
+function gasVerificarRegistro(legajoOApellidoODni, ciclo){
+  // Requiere backend: verificarRegistroDatosEstudiantes(legajoOApellidoODni, ciclo)
+  return new Promise((resolve, reject)=>{
+    google.script.run
+      .withSuccessHandler(r => resolve(r))
+      .withFailureHandler(e => reject(e))
+      .verificarRegistroDatosEstudiantes(legajoOApellidoODni, ciclo);
+  });
+}
+
+async function obtenerNombre(est){
+  try {
+    return await gasGetNombre(est);
+  } catch(e){
+    console.error(e);
+    return "Estudiante no encontrado";
+  }
+}
+
+/* ============================================================
+   BÚSQUEDA Y SELECCIÓN DE ESTUDIANTES
+============================================================ */
+
+function buscarAlumno(){
+  const texto = (byId("inpBuscar")?.value || "").trim();
+
+  if (!texto) {
+    return showToast("Ingrese Legajo, DNI o Apellido para buscar.", "err");
+  }
+
+  showSpinner(true);
+
+  google.script.run
+    .withSuccessHandler(mostrarCoincidencias)
+    .withFailureHandler(e => {
+      showSpinner(false);
+      console.error("Error buscando estudiante:", e);
+      showToast("No se pudo realizar la búsqueda.", "err");
+    })
+    .buscarCoincidenciasEstudiante(texto);
+}
+
+
+function mostrarCoincidencias(r){
+
+  showSpinner(false);
+
+  if (!r || !r.ok) {
+    window.continuarGuardadoPendiente = false;
+    window.accionPendiente = null;
+    return showToast(r?.msg || "Error al buscar estudiantes.", "err");
+  }
+
+  const lista = r.coincidencias || [];
+
+  if (!lista.length) {
+    window.continuarGuardadoPendiente = false;
+    window.accionPendiente = null;
+    window.estudianteSeleccionado = null;
+    return showToast("No se encontraron estudiantes.", "err");
+  }
+
+  // Una sola coincidencia: seleccionar directamente.
+  if (lista.length === 1) {
+    seleccionarAlumno(lista[0]);
+    return;
+  }
+
+  // Varias coincidencias: abrir modal.
+  const cont = byId("listaCoincidencias");
+  if (!cont) {
+    window.continuarGuardadoPendiente = false;
+    return showToast("No se encontró el contenedor del modal.", "err");
+  }
+
+  cont.innerHTML = "";
+
+  lista.forEach(est => {
+
+    const btn = document.createElement("button");
+
+    btn.type = "button";
+    btn.style.width = "100%";
+    btn.style.marginBottom = "8px";
+    btn.style.textAlign = "left";
+    btn.style.background = "#1E4A63";
+    btn.style.padding = "12px";
+
+    const nombre = document.createElement("b");
+    nombre.textContent = est.nombre || "Sin nombre";
+
+    const detalle = document.createElement("div");
+    detalle.textContent =
+      "Legajo: " + (est.legajo || "—") +
+      " | DNI: " + (est.dni || "—");
+
+    btn.appendChild(nombre);
+    btn.appendChild(document.createElement("br"));
+    btn.appendChild(detalle);
+
+    btn.addEventListener("click", () => {
+      seleccionarAlumno(est);
+    });
+
+    cont.appendChild(btn);
+  });
+
+  byId("modalCoincidencias").style.display = "flex";
+}
+
+
+function seleccionarAlumno(est){
+
+  if (!est || !String(est.legajo || "").trim()) {
+    window.estudianteSeleccionado = null;
+    window.continuarGuardadoPendiente = false;
+    return showToast("El estudiante seleccionado no tiene Legajo.", "err");
+  }
+
+  window.estudianteSeleccionado = est;
+
+  byId("inpBuscar").value =
+    (est.nombre || "") +
+    " | Legajo " +
+    est.legajo;
+
+  cerrarModal("modalCoincidencias");
+
+  // Si la selección proviene del proceso de Guardar,
+  // continuar automáticamente con la confirmación.
+  const pendiente = window.accionPendiente ||
+                    (window.continuarGuardadoPendiente ? "guardar" : null);
+  window.continuarGuardadoPendiente = false;
+  window.accionPendiente = null;
+  if (pendiente === "guardar")  continuarGuardarRegistro_();
+  if (pendiente === "eliminar") eliminarRegistroFront();
+  if (pendiente === "pase")     registrarPaseFront();
+}
+
+
+/* Si no hay estudiante elegido, busca con lo escrito y retoma la acción. */
+function asegurarEstudiante_(accion){
+  if (window.estudianteSeleccionado?.legajo) return true;
+  const texto = (byId("inpBuscar")?.value || "").trim();
+  if (!texto){ showToast("Ingrese Legajo, DNI o Apellido.", "err"); return false; }
+  window.accionPendiente = accion;
+  buscarAlumno();
+  return false;
+}
+
+/* ============================================================
+   GUARDAR REGISTRO
+   - Busca automáticamente si no hay estudiante seleccionado.
+   - Abre modal cuando existen varias coincidencias.
+   - Continúa al seleccionar el estudiante.
+============================================================ */
+
+function guardarRegistroFront(){
+
+  const texto = (byId("inpBuscar")?.value || "").trim();
+  const curso = (byId("selCurso")?.value || "").trim();
+  const ciclo = (byId("inpCiclo")?.value || "").trim();
+
+  if (!curso) {
+    return showToast("Seleccione curso.", "err");
+  }
+
+  if (!ciclo) {
+    return showToast("Ingrese ciclo lectivo.", "err");
+  }
+
+  // Si todavía no hay estudiante seleccionado,
+  // iniciar búsqueda utilizando lo escrito en el campo.
+  if (!window.estudianteSeleccionado?.legajo) {
+
+    if (!texto) {
+      return showToast("Ingrese Legajo, DNI o Apellido.", "err");
+    }
+
+    window.continuarGuardadoPendiente = true;
+    buscarAlumno();
+    return;
+  }
+
+  continuarGuardarRegistro_();
+}
+
+
+/* ============================================================
+   CONTINUAR GUARDADO CON ESTUDIANTE IDENTIFICADO
+============================================================ */
+
+function continuarGuardarRegistro_(){
+
+  const est = window.estudianteSeleccionado;
+
+  const legajo = String(est?.legajo || "").trim();
+  const curso = (byId("selCurso")?.value || "").trim();
+  const ciclo = (byId("inpCiclo")?.value || "").trim();
+
+  if (!legajo) {
+    return showToast("Debe seleccionar un estudiante.", "err");
+  }
+
+  if (!curso) {
+    return showToast("Seleccione curso.", "err");
+  }
+
+  if (!ciclo) {
+    return showToast("Ingrese ciclo lectivo.", "err");
+  }
+
+  window.tmpGuardar = {
+    legajo: legajo,
+    curso: curso,
+    ciclo: ciclo
+  };
+
+  runWithSpinner(() => {
+
+    google.script.run
+
+      .withSuccessHandler(nombre => {
+
+        showSpinner(false);
+
+        if (!nombre ||
+            nombre === "Estudiante no encontrado" ||
+            String(nombre).includes("coincidencias encontradas")) {
+
+          return showToast(
+            "No se pudo identificar unívocamente al estudiante por su Legajo.",
+            "err"
+          );
+        }
+
+        const txt = byId("txtConfirmarGuardar");
+
+        if (txt) {
+          txt.textContent = "";
+
+          const nombreConfirmacion = document.createElement("b");
+          nombreConfirmacion.textContent = nombre;
+
+          txt.appendChild(
+            document.createTextNode("¿Confirma guardar el registro del estudiante: ")
+          );
+          txt.appendChild(nombreConfirmacion);
+          txt.appendChild(document.createTextNode("?"));
+        }
+
+        const modal = byId("modalConfirmarGuardar");
+
+        if (modal) {
+          modal.style.display = "flex";
+        }
+
+      })
+
+      .withFailureHandler(e => {
+
+        showSpinner(false);
+        console.error("Error identificando estudiante:", e);
+
+        showToast(
+          "No se pudo identificar al estudiante.",
+          "err"
+        );
+
+      })
+
+      .obtenerNombrePorlegajoOApellidoODni(legajo);
+
+  });
+}
+
+
+/* ============================================================
+   EJECUTAR GUARDADO DEFINITIVO
+============================================================ */
+
+function ejecutarGuardar() {
+
+  if (!window.tmpGuardar) {
+    showToast("No hay datos preparados para guardar.", "err");
+    return;
+  }
+
+  runWithSpinner(() => {
+
+    google.script.run
+
+      .withSuccessHandler(r => {
+
+        showSpinner(false);
+
+        // Si el guardado no fue exitoso, conservar el modal abierto.
+        if (!r || !r.ok) {
+          showToast(
+            r?.msg || "No se pudo guardar el registro.",
+            "err"
+          );
+          return;
+        }
+
+        // Cerrar modal después de confirmar el guardado.
+        cerrarModal("modalConfirmarGuardar");
+
+        // Limpiar formulario.
+        limpiarFormularios();
+
+        // Limpiar variables temporales.
+        window.tmpGuardar = null;
+        window.estudianteSeleccionado = null;
+        window.continuarGuardadoPendiente = false;
+
+        showToast(
+          r.msg || "Registro guardado correctamente.",
+          "ok"
+        );
+
+      })
+
+      .withFailureHandler(e => {
+
+        showSpinner(false);
+
+        console.error("Error al guardar:", e);
+
+        // El modal permanece abierto si ocurre un error.
+        showToast(
+          e?.message || "Error al guardar el registro.",
+          "err"
+        );
+
+      })
+
+      .guardarRegistro(window.tmpGuardar);
+
+  });
+}
+
+/* ============================================================
+   ELIMINAR REGISTRO (con pre-check)
+============================================================ */
+function eliminarRegistroFront(){
+
+  const curso  = (byId("selCurso")?.value  || "").trim();  // ✅ obligatorio
+  const ciclo  = (byId("inpCiclo")?.value  || "").trim();
+
+  if (!curso)  return showToast("Seleccione curso (obligatorio para eliminar)","err");
+  if (!ciclo)  return showToast("Ingrese ciclo lectivo","err");
+  if (!asegurarEstudiante_("eliminar")) return;
+  const legajo = String(window.estudianteSeleccionado.legajo).trim();
+
+  window.tmpEliminar = { legajo, curso, ciclo };
+
+  runWithSpinner(() => {
+    google.script.run
+      .withSuccessHandler(async (nombre) => {
+        showSpinner(false);
+
+        if (!nombre || nombre === "Estudiante no encontrado"){
+          return showToast("No se encontró el estudiante.","err");
+        }
+
+        // ✅ Pre-check: existe registro en Datos estudiantes para ese ciclo
+        runWithSpinner(async () => {
+          try{
+            const v = await gasVerificarRegistro(legajo, ciclo);
+            showSpinner(false);
+
+            if (!v || !v.ok){
+              return showToast(v?.msg || "No existe registro en 'Datos estudiantes' para ese ciclo.","err");
+            }
+
+            // ✅ Curso seleccionado debe coincidir con el curso real del registro
+            const cursoReg = String(v.cursoReg || "").trim();
+            if (cursoReg && cursoClave_(curso) !== cursoClave_(cursoReg)){
+              return showToast(
+                `El curso seleccionado (${curso}) no coincide con el registro encontrado (${cursoReg}).`,
+                "err"
+              );
+            }
+
+            const txt = byId("txtConfirmarEliminar");
+            if (txt){
+              txt.innerHTML =
+                `¿Confirma eliminar el registro del estudiante:<br><b>${nombre}</b>?<br>` +
+                `<b>Curso:</b> ${curso} &nbsp; <b>Ciclo:</b> ${ciclo}<br><br>` +
+                `<span style="color:#c0392b;font-weight:700">Esta acción no se puede deshacer.</span>`;
+            }
+
+            const m = byId("modalConfirmarEliminar");
+            if (m) m.style.display = "flex";
+
+          } catch(e){
+            showSpinner(false);
+            console.error(e);
+            showToast("Error al verificar registro","err");
+          }
+        });
+
+      })
+      .withFailureHandler(e=>{
+        showSpinner(false);
+        console.error(e);
+        showToast("No se pudo identificar al estudiante","err");
+      })
+      .obtenerNombrePorlegajoOApellidoODni(legajo);
+  });
+}
+
+function ejecutarEliminar(){
+  cerrarModal("modalConfirmarEliminar");
+
+  runWithSpinner(() => {
+    google.script.run
+      .withSuccessHandler(r=>{
+        showSpinner(false);
+        if (!r || !r.ok) return showToast(r?.msg || "No se pudo eliminar.","err");
+        limpiarFormularios();
+        showToast(r.msg || "Registro eliminado.");
+      })
+      .withFailureHandler(e=>{
+        showSpinner(false);
+        console.error(e);
+        showToast("Error al eliminar registro","err");
+      })
+      .eliminarRegistro(window.tmpEliminar); // ✅ ahora incluye {legajo, curso, ciclo}
+  });
+}
+
+/* ============================================================
+   PASE – FLUJO COMPLETO (con pre-check antes de confirmar)
+============================================================ */
+function initTmpPase_(){
+  if (!window.tmpPase) window.tmpPase = {};
+}
+
+function registrarPaseFront(){
+
+  initTmpPase_();
+
+  const ciclo  = (byId("inpCiclo")?.value  || "").trim();
+  if (!ciclo)  return showToast("Ingrese ciclo lectivo","err");
+  if (!asegurarEstudiante_("pase")) return;
+  const legajo = String(window.estudianteSeleccionado.legajo).trim();
+
+  window.tmpPase.legajo = legajo;
+  window.tmpPase.ciclo  = ciclo;
+  window.tmpPase.tipo   = "";
+  window.tmpPase.nuevoCurso = "";
+  window.tmpPase.institucion = "";
+  window.tmpPase.situacionFinal = "";
+
+  // limpiar UI
+  if (byId("inpInstitucionDestino")) byId("inpInstitucionDestino").value = "";
+  if (byId("inpFechaPase")) byId("inpFechaPase").value = "";
+  if (byId("selSituacionFinal")) byId("selSituacionFinal").value = "";
+
+  // abrir modal inicial
+  const m = byId("modalTipoPase");
+  if (!m) return showToast("No existe modalTipoPase","err");
+
+  m.style.display = "flex";
+}
+function abrirPaseInterno(){
+  initTmpPase_();
+
+  // Capturar datos base desde UI
+  const legajo = String(window.estudianteSeleccionado?.legajo || window.tmpPase.legajo || "").trim();
+  const ciclo  = (byId("inpCiclo")?.value || "").trim();
+
+  if (!legajo) return showToast("Busque y seleccione el estudiante","err");
+  if (!ciclo)  return showToast("Ingrese ciclo lectivo","err");
+
+  window.tmpPase.legajo = legajo;
+  window.tmpPase.ciclo  = ciclo;
+
+  cerrarModal("modalTipoPase");
+
+  const m = byId("modalPaseInterno");
+  if (m) m.style.display = "flex";
+}
+function abrirPaseExterno(){
+  cerrarModal("modalTipoPase");
+  const m = byId("modalPaseExterno");
+  if (m) m.style.display="flex";
+}
+
+async function confirmarPaseInterno(){
+
+  const nuevoCurso = (byId("selCursoNuevo")?.value || "").trim();
+  if (!nuevoCurso) return showToast("Seleccione curso nuevo","err");
+
+  const cursoOrigen = (byId("selCurso")?.value || "").trim();
+
+  // ✅ SOLO curso siguiente (no cualquier superior)
+  const esSiguiente = esCursoSiguiente_(cursoOrigen, nuevoCurso);
+
+  // =========================
+  // UI
+  // =========================
+  const wrap = byId("wrapSituacionFinal");
+  if (wrap){
+    wrap.style.display = esSiguiente ? "block" : "none";
+  }
+
+  let situacionFinal = "";
+
+  if (esSiguiente){
+    situacionFinal = (byId("selSituacionFinal")?.value || "").trim();
+    if (!situacionFinal){
+      return showToast("Debe seleccionar SITUACIÓN FINAL para promoción al curso siguiente","err");
+    }
+  }
+
+  // =========================
+  // TMP
+  // =========================
+  window.tmpPase.tipo           = "INTERNO";
+  window.tmpPase.nuevoCurso     = nuevoCurso;
+  window.tmpPase.institucion    = "";
+  window.tmpPase.situacionFinal = situacionFinal;
+
+  // =========================
+  // PRE-CHECK
+  // =========================
+  runWithSpinner(async () => {
+    try{
+      const v = await gasVerificarRegistro(window.tmpPase.legajo, window.tmpPase.ciclo);
+      showSpinner(false);
+
+      if (!v || !v.ok){
+        return showToast("No existe registro en 'Datos estudiantes'.","err");
+      }
+
+      const nombre = await obtenerNombre(window.tmpPase.legajo);
+
+      const txt = byId("txtConfirmarPase");
+      if (txt){
+        txt.innerHTML = `¿Confirmar pase de:<br><b>${nombre}</b>?`;
+      }
+
+      cerrarModal("modalPaseInterno");
+
+      if (byId("inpFechaPase")) byId("inpFechaPase").value = "";
+
+      const m = byId("modalConfirmarPase");
+      if (m) m.style.display = "flex";
+
+    } catch(e){
+      showSpinner(false);
+      console.error(e);
+      showToast("Error al verificar registro","err");
+    }
+  });
+}
+
+async function confirmarPaseExterno(){
+
+  const institucion = (byId("inpInstitucionDestino")?.value || "").trim();
+  if (!institucion) return showToast("Ingrese institución destino","err");
+
+  window.tmpPase.tipo        = "EXTERNO";
+  window.tmpPase.nuevoCurso  = "";
+  window.tmpPase.institucion = institucion;
+
+  // ✅ PRE-CHECK: existe registro en Datos estudiantes para ese ciclo
+  runWithSpinner(async () => {
+    try{
+      const v = await gasVerificarRegistro(window.tmpPase.legajo, window.tmpPase.ciclo);
+      showSpinner(false);
+
+      if (!v || !v.ok){
+        return showToast(v?.msg || "No existe registro en 'Datos estudiantes' para ese ciclo.","err");
+      }
+
+      const nombre = await obtenerNombre(window.tmpPase.legajo);
+
+      const txt = byId("txtConfirmarPase");
+      if (txt){
+        txt.innerHTML = `¿Está seguro de generar el PASE del estudiante:<br><b>${nombre}</b>?`;
+      }
+
+      cerrarModal("modalPaseExterno");
+      if (byId("inpFechaPase")) byId("inpFechaPase").value = "";
+
+      const m = byId("modalConfirmarPase");
+      if (m) m.style.display="flex";
+
+    } catch(e){
+      showSpinner(false);
+      console.error(e);
+      showToast("Error al verificar registro","err");
+    }
+  });
+}
+
+function ejecutarPase(){
+
+  const fechaPase = (byId("inpFechaPase")?.value || "").trim();
+  if (!fechaPase) return showToast("Ingrese FECHA PASE (manual)","err");
+
+  const form = {
+  legajo: window.tmpPase.legajo,
+  ciclo:  window.tmpPase.ciclo,
+  tipo:   window.tmpPase.tipo,
+  nuevoCurso:  window.tmpPase.nuevoCurso || "",
+  institucion: window.tmpPase.institucion || "",
+  fecha:   fechaPase,
+  situacionFinal: window.tmpPase.situacionFinal || ""
+};
+
+  cerrarModal("modalConfirmarPase");
+
+  runWithSpinner(() => {
+    google.script.run
+      .withSuccessHandler(r=>{
+        showSpinner(false);
+        if (!r || !r.ok) return showToast(r?.msg || "No se pudo registrar el pase.","err");
+        limpiarFormularios();
+        showToast(r.msg || "Pase registrado.");
+      })
+      .withFailureHandler(e=>{
+        showSpinner(false);
+        console.error(e);
+        showToast("Error al registrar pase","err");
+      })
+      .registrarPase(form);
+  });
+}
+
+/* ============================================================
+   SINCRONIZACIÓN MASIVA
+============================================================ */
+function sincronizarCursoCompletoFront(){
+
+  const curso = (byId("selCursoSync")?.value || "").trim();
+  const ciclo = (byId("inpCicloSync")?.value || "").trim();
+
+  if (!curso) return showToast("Seleccione curso.","err");
+  if (!ciclo) return showToast("Ingrese ciclo.","err");
+
+  runWithSpinner(() => {
+    google.script.run
+      .withSuccessHandler(r=>{
+        showSpinner(false);
+        const box = byId("resSync");
+        if (!r || !r.ok){
+          if (box) box.innerHTML = "";
+          return showToast(r?.msg || "Error al sincronizar.","err");
+        }
+        if (box){
+          box.innerHTML = "";
+          const ul = document.createElement("ul");
+          (r.detalle || []).forEach(t => { const li = document.createElement("li"); li.textContent = t; ul.appendChild(li); });
+          box.appendChild(ul);
+        }
+        showToast(r.msg || "Sincronización completa.");
+      })
+      .withFailureHandler(e=>{
+        showSpinner(false);
+        console.error(e);
+        showToast("Error crítico al sincronizar: " + (e?.message || e),"err");
+      })
+      .sincronizarCursoCompleto(curso, ciclo);
+  });
+}
+
+
+/* ============================================================
+   CURSOS (única versión)
+============================================================ */
+function cargarCursos(){
+  const selects = [
+    "selCurso",
+    "selCursoSync",
+    "selCursoV",
+    "selCursoNuevo",
+    "selCursoPromo", // ✅ modal promoción
+    "selCursoPases"
+  ];
+
+  selects.forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+
+    sel.innerHTML = `<option value="">— Seleccione —</option>`;
+
+    CURSOS.forEach(curso => {
+      const opt = document.createElement("option");
+      opt.value = curso;
+      opt.textContent = curso;
+      sel.appendChild(opt);
+    });
+  });
+}
+
+/* ============================================================
+   PROMOCIÓN SECUENCIAL (única versión, MODAL)
+   Requiere HTML:
+   - #modalIniciarPromocion
+   - #selCursoPromo
+   - #inpCicloPromoActual
+   - #inpCicloPromoNuevo
+============================================================ */
+let listaPromo = [];
+let idxPromo = 0;
+let promoCicloActual = "";
+let promoCicloNuevo = "";
+
+function abrirPromocionSecuencial(){
+  // cargar combos
+  cargarCursos();
+
+  // defaults de ciclo
+  const yyyy = new Date().getFullYear();
+  const a = byId("inpCicloPromoActual");
+  const n = byId("inpCicloPromoNuevo");
+  if (a && !String(a.value || "").trim()) a.value = yyyy - 1;
+  if (n && !String(n.value || "").trim()) n.value = yyyy;
+
+  const m = byId("modalIniciarPromocion");
+  if (!m) return showToast("No existe modalIniciarPromocion","err");
+  m.style.display = "flex";
+}
+
+function confirmarInicioPromocion(){
+  const curso = (byId("selCursoPromo")?.value || "").trim();
+  const ca    = (byId("inpCicloPromoActual")?.value || "").trim();
+  const cn    = (byId("inpCicloPromoNuevo")?.value || "").trim();
+
+  if (!curso) return showToast("Seleccione curso","err");
+  if (!ca)    return showToast("Ingrese ciclo actual","err");
+  if (!cn)    return showToast("Ingrese ciclo siguiente","err");
+
+  const nca = Number(ca), ncn = Number(cn);
+  if (!isNaN(nca) && !isNaN(ncn) && ncn !== (nca + 1)){
+    return showToast("El ciclo siguiente debe ser el ciclo actual + 1","err");
+  }
+
+  cerrarModal("modalIniciarPromocion");
+  iniciarPromocion_(curso, ca, cn);
+}
+
+function iniciarPromocion_(curso, ca, cn){
+  showSection("procesoPromo");
+  showSpinner(true);
+
+  google.script.run
+    .withSuccessHandler(r=>{
+      if (!r || !r.ok){
+        showSpinner(false);
+        return showToast(r?.msg || "Error al iniciar","err");
+      }
+
+      listaPromo = r.estudiantes || [];
+      idxPromo = 0;
+      promoCicloActual = ca;
+      promoCicloNuevo  = cn;
+
+      setTimeout(mostrarSiguientePromocion, 0);
+    })
+    .withFailureHandler(e=>{
+      showSpinner(false);
+      console.error(e);
+      showToast("Error al iniciar promoción","err");
+    })
+    .iniciarPromocion(curso, ca, cn);
+}
+
+function mostrarSiguientePromocion(){
+  if (idxPromo >= listaPromo.length) return finalizarPromocion();
+
+  const est = listaPromo[idxPromo];
+  const situacion = String(est.situacion || "").trim().toUpperCase();
+
+  if (situacion.startsWith("PASE")){
+    idxPromo++;
+    return setTimeout(mostrarSiguientePromocion, 0);
+  }
+
+  if (situacion === "PROMUEVE" || situacion === "NO PROMUEVE"){
+    runWithSpinner(() => {
+      google.script.run
+        .withSuccessHandler(()=>{
+          showSpinner(false);
+          idxPromo++;
+          setTimeout(mostrarSiguientePromocion, 0);
+        })
+        .withFailureHandler(e=>{
+          showSpinner(false);
+          console.error(e);
+          idxPromo++;
+          setTimeout(mostrarSiguientePromocion, 0);
+        })
+        .promocionAutomatica(
+          est.legajo,
+          est.cursoOrigen,
+          promoCicloActual,
+          promoCicloNuevo,
+          situacion,
+          (est.decisionFinal || "")
+        );
+    });
+    return;
+  }
+
+  // HABILITA
+  showSpinner(false);
+
+  const txt = byId("txtPromo");
+  if (txt){
+    txt.innerHTML = `
+      <b>${est.nombre}</b><br>
+      Situación Final: <b>HABILITA</b><br>
+      Materias adeudadas: <b>${est.adeudadas}</b>
+    `;
+  }
+
+  const m = byId("modalPromo");
+  if (m) m.style.display = "flex";
+}
+
+function decisionPromover(accion){
+  const est = listaPromo[idxPromo];
+  cerrarModal("modalPromo");
+
+  runWithSpinner(() => {
+    google.script.run
+      .withSuccessHandler(r=>{
+        showSpinner(false);
+
+        if (!r || !r.ok) showToast(r?.msg || "Error al aplicar la decisión","err");
+        else showToast(r.msg || "Decisión aplicada correctamente");
+
+        idxPromo++;
+        setTimeout(mostrarSiguientePromocion, 0);
+      })
+      .withFailureHandler(e=>{
+        showSpinner(false);
+        console.error(e);
+        showToast("Error al aplicar la decisión","err");
+        idxPromo++;
+        setTimeout(mostrarSiguientePromocion, 0);
+      })
+      .procesarDecision(
+        est.legajo,
+        est.cursoOrigen,
+        promoCicloActual,
+        promoCicloNuevo,
+        accion
+      );
+  });
+}
+
+function finalizarPromocion(){
+  showSpinner(false);
+  cerrarModal("modalPromo");
+  showToast("✔ Promoción finalizada correctamente");
+  volverMenu();
+}
+/* ============================================================
+   VER REGISTRO
+============================================================ */
+function renderTabla(data, thId, tbId){
+  const th = byId(thId);
+  const tb = byId(tbId);
+  if (!th || !tb) return;
+
+  th.innerHTML = "";
+  tb.innerHTML = "";
+
+  if (!Array.isArray(data) || !data.length){
+    th.innerHTML = "<tr><th>Sin datos</th></tr>";
+    return;
+  }
+
+  const headers = Object.keys(data[0]);
+  th.innerHTML = "<tr>" + headers.map(h => `<th>${h}</th>`).join("") + "</tr>";
+
+  tb.innerHTML = data.map(r =>
+    "<tr>" + headers.map(h => `<td>${(r[h] ?? "")}</td>`).join("") + "</tr>"
+  ).join("");
+}
+
+function verRegistroFront(){
+
+  const curso = (byId("selCursoV")?.value || "").trim();
+  const ciclo = (byId("inpCicloV")?.value || "").trim();
+
+  if (!curso || !ciclo) return showToast("Datos incompletos","err");
+
+  runWithSpinner(() => {
+    google.script.run
+      .withSuccessHandler(r=>{
+        showSpinner(false);
+        if (!r || !r.ok) return showToast(r?.msg || "Error al consultar","err");
+        renderTabla(r.estudiantes, "thEst", "tbEst");
+        renderTabla(r.familiares, "thFam", "tbFam");
+      })
+      .withFailureHandler(e=>{
+        showSpinner(false);
+        console.error(e);
+        showToast("Error al consultar","err");
+      })
+      .verRegistro(curso, ciclo);
+  });
+}
+
+/* ============================================================
+   VER PASES POR CICLO
+============================================================ */
+window.ultimosPases = null;
+
+function verPasesFront(){
+  const ciclo = (byId("inpCicloPases")?.value || "").trim();
+  const curso = (byId("selCursoPases")?.value || "").trim();
+  if (!ciclo) return showToast("Ingrese ciclo lectivo.","err");
+
+  runWithSpinner(() => {
+    google.script.run
+      .withSuccessHandler(r => {
+        showSpinner(false);
+        const tabla = byId("tablaPases"), res = byId("resumenPases");
+        tabla.innerHTML = ""; res.textContent = "";
+        if (!r || !r.ok){ window.ultimosPases = null; return showToast(r?.msg || "No se pudieron obtener los pases.","err"); }
+        window.ultimosPases = r;
+
+        if (!r.total){
+          res.textContent = "No hay pases registrados en " + ciclo + (curso ? " para " + curso : "") + ".";
+          return;
+        }
+        const cursos = Object.keys(r.porCurso).sort((a,b)=>cursoClave_(a).localeCompare(cursoClave_(b), "es", {numeric:true}))
+          .map(k => k + ": " + r.porCurso[k]).join(" · ");
+        res.textContent = "Total: " + r.total + " (internos: " + r.internos + ", externos: " + r.externos + ")" +
+                          (curso ? "" : " — " + cursos);
+
+        const cols = [["fecha","Fecha"],["legajo","Legajo"],["nombre","Apellido y nombre"],["dni","DNI"],
+                      ["cursoOrigen","Curso origen"],["tipo","Tipo"],["destino","Destino"],["situacion","Situación final"]];
+        const thead = document.createElement("tr");
+        cols.forEach(([,t]) => { const th = document.createElement("th"); th.textContent = t;
+          th.style.cssText = "background:#1E4A63;color:#fff;padding:6px;border:1px solid #ccc;text-align:left"; thead.appendChild(th); });
+        tabla.appendChild(thead);
+        r.pases.forEach(p => {
+          const tr = document.createElement("tr");
+          cols.forEach(([k]) => { const td = document.createElement("td"); td.textContent = p[k] || "";
+            td.style.cssText = "padding:6px;border:1px solid #ccc"; tr.appendChild(td); });
+          tr.title = p.observaciones || "";
+          tabla.appendChild(tr);
+        });
+      })
+      .withFailureHandler(e => {
+        showSpinner(false);
+        showToast("Error al consultar pases: " + (e?.message || e),"err");
+      })
+      .verPasesPorCiclo(ciclo, curso);
+  });
+}
+
+function descargarPasesCSV(){
+  const r = window.ultimosPases;
+  if (!r || !r.total) return showToast("Primero consultá los pases.","err");
+  const cols = ["fecha","legajo","nombre","dni","cursoOrigen","tipo","destino","situacion","observaciones"];
+  const tit  = ["Fecha","Legajo","Apellido y nombre","DNI","Curso origen","Tipo","Destino","Situación final","Observaciones"];
+  const esc = v => '"' + String(v ?? "").replace(/"/g,'""') + '"';
+  const csv = "\ufeff" + [tit.map(esc).join(";")].concat(r.pases.map(p => cols.map(k => esc(p[k])).join(";"))).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], {type:"text/csv;charset=utf-8"}));
+  a.download = "Pases_" + r.ciclo + (r.curso ? "_" + r.curso.replace(/°/g,"") : "") + ".csv";
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ============================================================
+   EXPORTAR PDF
+============================================================ */
+function exportarRegistroPDF(){
+
+  const curso = (byId("selCursoV")?.value || "").trim();
+  const ciclo = (byId("inpCicloV")?.value || "").trim();
+
+  if (!curso || !ciclo) return showToast("Datos incompletos","err");
+
+  runWithSpinner(() => {
+    google.script.run
+      .withSuccessHandler(r=>{
+        showSpinner(false);
+        if (!r || !r.ok) return showToast(r?.msg || "No se pudo generar PDF","err");
+        window.open(r.url, "_blank");
+        showToast("PDF generado correctamente");
+      })
+      .withFailureHandler(e=>{
+        showSpinner(false);
+        console.error(e);
+        showToast("Error crítico al generar PDF","err");
+      })
+      .exportarRegistroPDF(curso, ciclo);
+  });
+}
+
+/* ============================================================
+   TABS (VER REGISTRO)
+============================================================ */
+function mostrarTab(t){
+  const est = byId("tabEst");
+  const fam = byId("tabFam");
+  if (est) est.style.display = (t === "est") ? "block" : "none";
+  if (fam) fam.style.display = (t === "fam") ? "block" : "none";
+
+  $$(".tab-btn").forEach(b => b.classList.remove("active"));
+  const btns = $$(".tab-btn");
+  if (btns && btns.length >= 2){
+    btns[(t === "est") ? 0 : 1].classList.add("active");
+  }
+}
+/* ============================================================
+   INIT – CARGA INICIAL (OBLIGATORIO)
+   - Carga combos de cursos
+   - Setea ciclo lectivo por defecto
+   - Abre una sección inicial si querés
+============================================================ */
+document.addEventListener("DOMContentLoaded", () => {
+
+  // Editar el buscador descarta el estudiante elegido antes
+  const ib = byId("inpBuscar");
+  if (ib){
+    ib.addEventListener("input", () => { window.estudianteSeleccionado = null; });
+    ib.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); buscarAlumno(); } });
+  }
+
+  // 1) Cargar cursos en todos los selects
+  cargarCursos();
+
+  // 2) Setear ciclo lectivo por defecto (año actual) si está vacío
+  const yyyy = new Date().getFullYear();
+  ["inpCiclo","inpCicloSync","inpCicloV","inpCicloPases"].forEach(id => {
+    const el = byId(id);
+    if (el && !String(el.value || "").trim()) el.value = yyyy;
+  });
+
+  // 3) (Opcional) mostrar una sección por defecto
+  // showSection("agregar");
+});
+
+</script>
+
+<!-- ===================== TEMA INSTITUCIONAL SIGED: franja, pie e íconos ===================== -->
+<script>
+(function(){
+  var P = {
+    teacher:'<rect x="2" y="3" width="20" height="13" rx="1"/><path d="M8 21l4-5 4 5M7 8h6M7 11h4"/>',
+    cap:'<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5M22 10v6"/>',
+    userplus:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>',
+    folder:'<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
+    clipboard:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M8 12h8M8 16h5"/>'
+  };
+  function svg(n){
+    return '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (P[n] || P.clipboard) + '</svg>';
+  }
+  function icono(t){
+    t = String(t || "").toLowerCase();
+    if (/nuevo/.test(t)) return "userplus";
+    if (/docente|profesor/.test(t)) return "teacher";
+    if (/documenta/.test(t)) return "folder";
+    if (/estudiante|alumno/.test(t)) return "cap";
+    return "clipboard";
+  }
+  /* Tarjetas de menú: el emoji del título pasa a ícono de línea */
+  function iconosMenu(){
+    document.querySelectorAll(".menu-card h3").forEach(function(h){
+      if (h.querySelector(".mc-ico")) return;
+      var n = Array.prototype.find.call(h.childNodes, function(x){ return x.nodeType === 3 && x.textContent.trim(); });
+      if (n){
+        try{ n.textContent = n.textContent.replace(/^\s*(?:\p{Extended_Pictographic}|️|‍|\s)+/u, ""); }catch(e){}
+      }
+      var s = document.createElement("span");
+      s.className = "mc-ico";
+      s.innerHTML = svg(icono(h.textContent));
+      h.insertBefore(s, h.firstChild);
+    });
+  }
+  function fecha(){
+    try{
+      var t = new Date().toLocaleDateString("es-AR", { weekday:"long", day:"numeric", month:"long", year:"numeric" });
+      return t.charAt(0).toUpperCase() + t.slice(1);
+    }catch(e){ return ""; }
+  }
+  function iniciar(){
+    if (!document.querySelector(".inst-strip")){
+      var f = document.createElement("div");
+      f.className = "inst-strip";
+      f.innerHTML = '<span>Provincia del Chubut · Ministerio de Educación</span><span class="f">' + fecha() + '</span>';
+      document.body.insertBefore(f, document.body.firstChild);
+
+      var pie = document.createElement("footer");
+      pie.className = "inst-footer";
+      pie.innerHTML = "<b>SIGED®</b> · Escuela Provincial N° 7733 · Puerto Madryn, Chubut";
+      var destino = document.getElementById("contenido") || document.getElementById("appContainer") || document.body;
+      destino.appendChild(pie);
+    }
+    iconosMenu();
+    if (window.MutationObserver){
+      var tmr = null;
+      new MutationObserver(function(){ clearTimeout(tmr); tmr = setTimeout(iconosMenu, 60); })
+        .observe(document.body, { childList:true, subtree:true });
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
+  else iniciar();
+})();
+</script>
+
+<script>SIGEDApp.arrancar("");</script>
+</body>
+</html>

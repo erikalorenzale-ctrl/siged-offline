@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script src="../js/config.js"></script><script src="../js/db.js"></script><script src="../js/core.js"></script><script src="../js/shim.js"></script><script>SIGEDApp.modulo("asistenciaDocente");</script>
+
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+#asisDoc{
+  --c1:#1E4A63; --c2:#009CD9; --bg:#f4fafa; --ok:#0a7d4f; --err:#c0392b; --warn:#b26a00;
+  --line:#d9e3ea; --soft:#f0f6fa; --text:#11343f;
+  font-family:Arial,Helvetica,sans-serif; color:var(--text); background:var(--bg);
+}
+#asisDoc *{box-sizing:border-box;font-family:inherit}
+#asisDoc .appHeader{background:var(--c1);color:#fff;padding:14px;text-align:center;font-weight:bold;border-bottom:5px solid var(--c2)}
+#asisDoc .panel{max-width:1280px;margin:16px auto;padding:0 12px}
+#asisDoc .card{background:#fff;padding:14px;border-radius:12px;box-shadow:0 10px 26px rgba(0,0,0,.08)}
+#asisDoc .grid{display:grid;grid-template-columns:repeat(5,minmax(140px,1fr));gap:10px;margin-bottom:12px}
+#asisDoc label.lbl{font-size:12px;font-weight:bold;color:#234;display:block;margin-bottom:4px}
+#asisDoc select,#asisDoc input,#asisDoc textarea{width:100%;padding:9px 10px;border-radius:10px;border:1px solid #cfdde6;background:#fff;font-size:15px;color:var(--text)}
+#asisDoc input:disabled{background:#f2f5f7;color:#333}
+#asisDoc textarea{resize:vertical;min-height:38px}
+#asisDoc button{border:none;border-radius:10px;padding:11px 14px;font-weight:bold;cursor:pointer;font-size:14px}
+#asisDoc button:disabled{opacity:.55;cursor:not-allowed}
+#asisDoc .primary{background:var(--c2);color:#fff;width:100%}
+#asisDoc .secondary{background:#1f5f7b;color:#fff}
+#asisDoc .ghost{background:#fff;color:#1f5f7b;border:1px solid #cfdde6}
+#asisDoc .success{background:var(--ok);color:#fff}
+#asisDoc .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+#asisDoc .masivos{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px}
+#asisDoc .btn-masivo{border-radius:12px;padding:10px 14px}
+#asisDoc .btn-masivo.ok{background:#e8f7ef;color:#0a7d4f;border:1px solid #bfe6cf}
+#asisDoc .btn-masivo.err{background:#fdeeee;color:#b71c1c;border:1px solid #efc7c7}
+#asisDoc .badges{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+#asisDoc .badge{padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:#eef7ff;color:var(--c1);font-weight:bold;font-size:12px}
+#asisDoc .msg{margin-top:10px;font-weight:bold;min-height:1em}
+#asisDoc .msg.ok{color:var(--ok)} #asisDoc .msg.err{color:var(--err)}
+#asisDoc .empty{padding:18px;text-align:center;color:#60767a;font-weight:bold}
+
+/* ---------- tabla ---------- */
+#asisDoc .tableWrap{overflow:auto;border:1px solid var(--line);border-radius:12px;background:#fff;max-height:68vh;-webkit-overflow-scrolling:touch}
+#asisDoc table.tAsis{width:100%;border-collapse:collapse;font-size:14px}
+#asisDoc .tAsis th,#asisDoc .tAsis td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:center;vertical-align:middle}
+#asisDoc .tAsis th{background:var(--soft);position:sticky;top:0;z-index:2;white-space:nowrap;font-size:12px}
+#asisDoc .tAsis td.name{text-align:left}
+#asisDoc .tAsis td.name small{display:block;color:#6b7f88;font-size:11px}
+#asisDoc .tAsis tr.sinMarcar td.name{border-left:4px solid #f0b429}
+
+/* botones de estado (radio grandes) */
+#asisDoc .est{display:inline-flex;gap:4px;flex-wrap:nowrap}
+#asisDoc .est input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+#asisDoc .est label{min-width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;border:1px solid #cfdde6;background:#fff;font-weight:bold;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+#asisDoc .est input:checked + label.P{background:#0a7d4f;border-color:#0a7d4f;color:#fff}
+#asisDoc .est input:checked + label.A{background:#c0392b;border-color:#c0392b;color:#fff}
+#asisDoc .est input:checked + label.J{background:#b8860b;border-color:#b8860b;color:#fff}
+#asisDoc .est input:checked + label.T{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+#asisDoc .est input:checked + label.R{background:#7c3aed;border-color:#7c3aed;color:#fff}
+#asisDoc .est input:focus-visible + label{outline:2px solid var(--c2)}
+#asisDoc .horaRetiro{max-width:110px;text-align:center}
+#asisDoc .horaRetiro:disabled{background:#eee;color:#999}
+
+#asisDoc .espera{padding:8px 12px;margin-bottom:8px;border-radius:10px;background:#fff7d8;color:#7a5a00;font-weight:bold;font-size:13px}
+#asisDoc .en-espera .est label{opacity:.45}
+
+/* tablas de consulta */
+#asisDoc .tRango{border-collapse:collapse;font-size:12px;min-width:max-content}
+#asisDoc .tRango th,#asisDoc .tRango td{border:1px solid var(--line);padding:5px 7px;text-align:center}
+#asisDoc .tRango th{background:var(--soft);position:sticky;top:0}
+#asisDoc .tRango td.name{text-align:left;white-space:nowrap;position:sticky;left:0;background:#fff}
+#asisDoc .stP{background:#e8f7ef;color:#0a7d4f;font-weight:bold}
+#asisDoc .stA{background:#fdeeee;color:#b71c1c;font-weight:bold}
+#asisDoc .stJ{background:#fff7d8;color:#996c00;font-weight:bold}
+#asisDoc .stT{background:#e8f0ff;color:#1d4ed8;font-weight:bold}
+#asisDoc .stR{background:#f3e8ff;color:#7c3aed;font-weight:bold}
+
+/* ---------- celular ---------- */
+@media (max-width:760px){
+  #asisDoc .grid{grid-template-columns:1fr 1fr}
+  #asisDoc .grid .full{grid-column:1/-1}
+  #asisDoc .tableWrap{max-height:none;border:none;background:transparent;overflow:visible}
+  #asisDoc .tAsis thead{display:none}
+  #asisDoc .tAsis,#asisDoc .tAsis tbody{display:block}
+  #asisDoc .tAsis tr{display:grid;grid-template-columns:1fr;gap:8px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px}
+  #asisDoc .tAsis td{border:none;padding:0;text-align:left}
+  #asisDoc .tAsis td.name{font-weight:bold;font-size:15px}
+  #asisDoc .est{display:flex;width:100%}
+  #asisDoc .est label{flex:1;height:46px;font-size:16px}
+  #asisDoc .tdHora:not(.activa){display:none}
+  #asisDoc .tdHora::before{content:"Hora de retiro: ";font-size:12px;font-weight:bold;color:#234}
+  #asisDoc .horaRetiro{max-width:140px;display:inline-block;margin-left:6px}
+  #asisDoc .toolbar button{flex:1 1 45%}
+  #asisDoc .tAsis tr.sinMarcar{border-left:5px solid #f0b429}
+}
+
+/* ---------- spinner / modal / toast ---------- */
+#asisSpinner{display:none;position:fixed;inset:0;background:rgba(255,255,255,.8);z-index:99990;align-items:center;justify-content:center}
+#asisSpinner .rueda{width:56px;height:56px;border:7px solid #cfe6ea;border-top-color:#1E4A63;border-radius:50%;animation:asisGiro 1s linear infinite;margin:auto}
+#asisSpinner .txt{margin-top:10px;font-weight:700;color:#1E4A63;text-align:center}
+@keyframes asisGiro{to{transform:rotate(360deg)}}
+
+#modalOverlay.modal-overlay{position:fixed;inset:0;display:none;justify-content:center;align-items:center;padding:16px;background:rgba(0,0,0,.42);z-index:99999}
+#modalOverlay .modal{width:min(900px,96vw);max-height:92vh;display:flex;flex-direction:column;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.28);font-family:Arial,Helvetica,sans-serif}
+#modalOverlay .modal-header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;background:#1E4A63;color:#fff}
+#modalOverlay .modal-title{font-size:16px;font-weight:700}
+#modalOverlay .modal-close{width:36px;height:36px;border:none;border-radius:10px;background:rgba(255,255,255,.16);color:#fff;font-size:20px;cursor:pointer}
+#modalOverlay .modal-body{padding:16px;overflow:auto;line-height:1.45;color:#11343f}
+#modalOverlay .modal-actions{display:flex;justify-content:flex-end;gap:10px;padding:12px 16px;border-top:1px solid #d9e3ea}
+#modalOverlay .modal-btn{border:none;cursor:pointer;padding:11px 18px;border-radius:12px;font-size:14px;font-weight:700}
+#modalOverlay .modal-btn.ok{background:#1E4A63;color:#fff}
+#modalOverlay .modal-btn.cancel{background:#ECEFF1;color:#333}
+#modalOverlay .modal-btn:disabled{opacity:.6;cursor:not-allowed}
+#modalOverlay .modal-loading{display:none;align-items:center;gap:10px;margin-top:14px;font-weight:700;color:#1E4A63}
+#modalOverlay .formGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+#modalOverlay .formGrid label{font-size:13px;font-weight:bold;color:#234}
+#modalOverlay .formGrid input{width:100%;padding:9px;border:1px solid #cfdde6;border-radius:10px;font-size:15px;margin-top:4px}
+#modalOverlay .mini-spin{width:18px;height:18px;border-radius:50%;border:3px solid #D9EEF5;border-top-color:#009CD9;animation:asisGiro .8s linear infinite}
+
+#asisToast{position:fixed;right:14px;bottom:14px;left:auto;z-index:100000;display:none;max-width:min(480px,calc(100vw - 28px));padding:12px 14px;background:#fff;border:1px solid #d9e3ea;border-radius:12px;box-shadow:0 18px 42px rgba(0,0,0,.2);font-family:Arial,Helvetica,sans-serif}
+#asisToast.ok{border-left:5px solid #0a7d4f} #asisToast.err{border-left:5px solid #c0392b}
+#asisToast .t-title{font-weight:700;color:#1E4A63;margin-bottom:3px}
+
+/* ===================== DISEÑO INSTITUCIONAL SIGED (solo dentro de este módulo) ===================== */
+#asisDoc{
+  --az:#15374b; --az2:#1E4A63; --cel:#029CDC; --oro:#c8a24a;
+  --borde:#dbe3ea; --txt:#1d2b36; --txt2:#5b6b78; --okv:#1b7f4f; --errv:#b3261e;
+  --sombra:0 1px 2px rgba(16,40,58,.06),0 4px 14px rgba(16,40,58,.06);
+  --sombra2:0 2px 4px rgba(16,40,58,.08),0 10px 26px rgba(16,40,58,.12);
+  font-family:'Lato',Arial,Helvetica,sans-serif;
+}
+#asisDoc *{font-family:inherit;}
+#asisDoc .sg-ico{vertical-align:-3px;margin-right:6px;flex:0 0 auto;}
+#asisDoc .siged-cab{display:flex;align-items:center;gap:14px;padding:14px 20px 16px;background:#fff;
+  border:1px solid var(--borde);border-radius:12px;margin:0 0 18px;position:relative;overflow:hidden;
+  box-shadow:var(--sombra);text-align:left;}
+#asisDoc .siged-cab::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;
+  background:linear-gradient(90deg,var(--az2) 0 60%,var(--cel) 60% 85%,var(--oro) 85% 100%);}
+#asisDoc .siged-cab img{width:48px;height:48px;object-fit:contain;border-radius:50%;border:1px solid var(--borde);
+  padding:3px;background:#fff;flex:0 0 auto;}
+#asisDoc .siged-cab h1{margin:0;font-size:20px;font-weight:700;color:var(--az);line-height:1.2;}
+#asisDoc .siged-cab p{margin:3px 0 0;font-size:13.5px;color:var(--txt2);line-height:1.3;}
+@media (max-width:640px){
+  #asisDoc .siged-cab{padding:12px 14px 14px;gap:10px;}
+  #asisDoc .siged-cab h1{font-size:17px;}
+  #asisDoc .siged-cab img{width:40px;height:40px;}
+}
+
+#asisDoc{background:transparent;color:var(--txt);}
+#asisDoc .panel{margin:18px auto;padding:0 16px;}
+#asisDoc .card{border:1px solid var(--borde);border-radius:12px;box-shadow:var(--sombra);padding:16px 18px;}
+#asisDoc label.lbl{color:var(--az2);font-size:12.5px;}
+#asisDoc select, #asisDoc input, #asisDoc textarea{border:1px solid #c9d6df;border-radius:8px;color:var(--txt);}
+#asisDoc select, #asisDoc input:not([type=radio]){min-height:42px;}
+#asisDoc select:focus, #asisDoc input:focus, #asisDoc textarea:focus{outline:none;border-color:var(--cel);box-shadow:0 0 0 3px rgba(2,156,220,.18);}
+#asisDoc input:disabled{background:#f2f5f8;color:var(--txt2);}
+#asisDoc button{border-radius:8px;min-height:42px;transition:filter .15s;}
+#asisDoc button:hover:not(:disabled){filter:brightness(1.08);}
+#asisDoc .primary{background:var(--az2);color:#fff;}
+#asisDoc #btnGuardarAsistencia{background:var(--okv);color:#fff;}
+#asisDoc #btnVer, #asisDoc #btnResumen{background:#fff;color:var(--az2);border:1px solid var(--az2);}
+#asisDoc .ghost{background:#fff;color:var(--az2);border:1px solid var(--borde);}
+#asisDoc #btnPdf{color:var(--errv);border-color:#e6b8b4;}
+#asisDoc .toolbar button{display:inline-flex;align-items:center;justify-content:center;}
+#asisDoc .btn-masivo{border-radius:8px;}
+#asisDoc .badge{background:#e9f2f7;color:var(--az2);border-color:var(--borde);}
+#asisDoc .msg.ok{color:var(--okv);} #asisDoc .msg.err{color:var(--errv);}
+#asisDoc .tableWrap{border-color:var(--borde);border-radius:10px;}
+#asisDoc .tAsis th{background:var(--az2);color:#fff;font-size:12.5px;}
+#asisDoc .tAsis td{border-bottom-color:#e3e9ee;}
+#asisDoc .tAsis tbody tr:nth-child(even){background:#fafcfd;}
+#asisDoc .tAsis td.name{color:var(--az);font-weight:700;}
+#asisDoc .tAsis td.name small{color:var(--txt2);font-weight:400;}
+#asisDoc .est label{border-color:#c9d6df;border-radius:8px;color:var(--txt);}
+#asisDoc .espera{border-left:4px solid #e0a100;border-radius:8px;}
+#asisDoc .empty{color:var(--txt2);}
+#asisDoc .tRango th{background:var(--az2);color:#fff;}
+#asisDoc .tRango th, #asisDoc .tRango td{border-color:#e3e9ee;}
+#asisSpinner{background:rgba(242,245,248,.85)!important;}
+#asisSpinner .rueda{border-color:#dbe3ea!important;border-top-color:#1E4A63!important;}
+#asisSpinner .txt{font-family:'Lato',Arial,sans-serif;}
+#modalOverlay .modal{border-radius:12px;font-family:'Lato',Arial,sans-serif;}
+#modalOverlay .modal-header{background:#1E4A63;border-bottom:3px solid #029CDC;}
+#modalOverlay .modal-close{min-height:0;}
+#modalOverlay .modal-btn{border-radius:8px;}
+#modalOverlay .modal-btn.cancel{background:#fff;color:#1E4A63;border:1px solid #dbe3ea;}
+#modalOverlay .formGrid label{color:#1E4A63;}
+#modalOverlay .formGrid input{border-color:#c9d6df;border-radius:8px;}
+#modalOverlay .tRango th{background:#1E4A63;color:#fff;}
+#asisToast{border-radius:8px;font-family:'Lato',Arial,sans-serif;}
+#asisToast .t-title{color:#15374b;}
+@media (max-width:760px){
+  #asisDoc .panel{padding:0 8px;}
+  #asisDoc .card{padding:12px;}
+  #asisDoc .tAsis tr{border-color:var(--borde);border-radius:10px;}
+  #asisDoc .tAsis tbody tr:nth-child(even){background:#fff;}
+  #asisDoc .tAsis tr.sinMarcar td.name{border-left:none;}
+}
+
+</style>
+</head>
+<body>
+
+<div id="asisDoc">
+  <div class="panel">
+    <div class="siged-cab"><img src="../img/escudo.png" alt="Escudo"><div><h1>Asistencia de estudiantes</h1><p>Docente · Registro de asistencia por clase</p></div></div>
+    <div class="card">
+
+      <div class="grid">
+        <div class="full">
+          <label class="lbl" for="curso">Curso</label>
+          <select id="curso"><option value="">Seleccionar</option></select>
+        </div>
+        <div class="full">
+          <label class="lbl" for="asignatura">Asignatura</label>
+          <select id="asignatura"><option value="">Seleccionar</option></select>
+        </div>
+        <div>
+          <label class="lbl" for="ciclo">Ciclo lectivo</label>
+          <input id="ciclo" disabled>
+        </div>
+        <div>
+          <label class="lbl" for="fecha">Fecha</label>
+          <input id="fecha" type="date" disabled>
+        </div>
+        <div class="full" style="display:flex;align-items:end">
+          <button id="btnCargar" type="button" class="primary">Cargar</button>
+        </div>
+      </div>
+
+      <div class="masivos">
+        <button type="button" class="btn-masivo ok" data-masivo="P">Todos presentes</button>
+        <button type="button" class="btn-masivo err" data-masivo="A">Todos ausentes</button>
+      </div>
+
+      <div class="badges">
+        <span class="badge" id="badgeCurso">Curso / Asignatura: —</span>
+        <span class="badge" id="badgeTot">Totales: —</span>
+      </div>
+
+      <div id="tabla"></div>
+      <div id="resumenBox"></div>
+
+      <div class="toolbar">
+        <button id="btnGuardarAsistencia" type="button" class="secondary">Guardar asistencia</button>
+        <button id="btnVer" type="button" class="success">Ver asistencia</button>
+        <button id="btnResumen" type="button" class="secondary">Ver resumen</button>
+        <button id="btnPdf" type="button" class="ghost"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="sg-ico"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>Exportar PDF</button>
+        <button id="btnLimpiar" type="button" class="ghost">Limpiar</button>
+      </div>
+
+      <div id="msg" class="msg"></div>
+    </div>
+  </div>
+</div>
+
+<div id="asisSpinner"><div><div class="rueda"></div><div class="txt" id="spinnerTexto">Cargando…</div></div></div>
+
+<div id="modalOverlay" class="modal-overlay">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-header">
+      <div id="modalTitle" class="modal-title"></div>
+      <button type="button" class="modal-close" id="modalX" aria-label="Cerrar">×</button>
+    </div>
+    <div class="modal-body">
+      <div id="modalMessage"></div>
+      <div id="modalExtra"></div>
+      <div id="modalLoading" class="modal-loading"><div class="mini-spin"></div>Procesando...</div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" id="modalCancel" class="modal-btn cancel">Cancelar</button>
+      <button type="button" id="modalOk" class="modal-btn ok">Aceptar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   ASISTENCIA DOCENTE – encapsulado: se puede cargar muchas veces
+   dentro del shell de SIGED sin errores de "already declared".
+============================================================ */
+(function(){
+  "use strict";
+
+  const $ = id => document.getElementById(id);
+  const ESTADOS = ["P","A","J","T","R"];
+  const LS_PREFIX = "SIGED7733_ASIS_BORRADOR_V2:";
+
+  const S = window.SIGED_ASIS = window.SIGED_ASIS || {};
+  S.TOKEN = S.TOKEN || null;
+  S.ASIGNACIONES = S.ASIGNACIONES || [];
+  S.CTX = null;                 // { curso, asignatura, ciclo, fecha, estudiantes:[{legajo,nombre}] }
+  S.ESTADO = {};                // legajo -> { estado, horaRetiro, obs }
+  S.MODO_ASISTENCIA = "guardar";
+  const RUN = { cargando:false, guardando:false };
+
+  /* ---------------- utilidades ---------------- */
+  function esc(s){
+    return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;")
+      .replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  }
+  function sid(v){ return String(v || "").replace(/[^a-zA-Z0-9_-]/g, "_"); }
+  function hoyISO(){
+    const d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+  }
+  function dmy(iso){
+    const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? m[3] + "/" + m[2] + "/" + m[1] : String(iso || "");
+  }
+  function token(){ return S.TOKEN || (window.SIGED && window.SIGED.TOKEN) || null; }
+
+  function mostrar(txt, err){
+    const m = $("msg"); if (!m) return;
+    m.textContent = txt || "";
+    m.className = "msg " + (err ? "err" : "ok");
+  }
+  let tMsg = null;
+  function mostrarTemporal(txt, ms){
+    mostrar(txt, false);
+    clearTimeout(tMsg);
+    tMsg = setTimeout(() => mostrar("", false), ms || 2500);
+  }
+
+  function toast(msg, type){
+    type = type === "err" ? "err" : "ok";
+    let el = $("asisToast");
+    if (!el){ el = document.createElement("div"); el.id = "asisToast"; ($("asisDoc") || document.body).appendChild(el); }
+    el.className = type;
+    el.innerHTML = '<div class="t-title">' + (type === "err" ? "Error" : "Aviso") + '</div><div>' + esc(msg) + '</div>';
+    el.style.display = "block";
+    clearTimeout(window.__asisToastT);
+    window.__asisToastT = setTimeout(() => { el.style.display = "none"; }, 4500);
+  }
+
+  /* spinner: sólo bloquea este módulo, no el menú de SIGED */
+  function spinner(on, texto){
+    const sp = $("asisSpinner"); if (!sp) return;
+    if ($("spinnerTexto")) $("spinnerTexto").textContent = texto || "Cargando…";
+    sp.style.display = on ? "flex" : "none";
+    const cont = $("asisDoc");
+    if (cont) cont.querySelectorAll("button,select").forEach(c => {
+      if (on){ c.dataset.asisPrev = c.disabled ? "1" : ""; c.disabled = true; }
+      else if (c.dataset.asisPrev !== undefined){ c.disabled = c.dataset.asisPrev === "1"; delete c.dataset.asisPrev; }
+    });
+  }
+
+  function run(metodo, payload, ok, fail){
+    if (typeof google === "undefined" || !google.script || !google.script.run){
+      return (fail || (e => toast(e.message, "err")))(new Error("Google Apps Script no está disponible."));
+    }
+    payload = Object.assign({}, payload || {}, { token: token() });
+    google.script.run
+      .withSuccessHandler(ok)
+      .withFailureHandler(fail || (e => toast((e && e.message) || String(e), "err")))[metodo](payload);
+  }
+
+  /* ---------------- modal ---------------- */
+  function abrirModal(cfg){
+    cfg = cfg || {};
+    $("modalTitle").textContent = cfg.title || "Mensaje";
+    $("modalMessage").textContent = cfg.msg || "";
+    const ex = $("modalExtra");
+    ex.innerHTML = cfg.extraHtml || "";
+    ex.style.display = cfg.extraHtml ? "block" : "none";
+    setModalLoading(false);
+    const ok = $("modalOk"), cancel = $("modalCancel");
+    if (cfg.mode === "confirm"){
+      cancel.style.display = "inline-block";
+      ok.textContent = cfg.okText || "Confirmar";
+      ok.onclick = () => { if (typeof cfg.onOk === "function") cfg.onOk(); };
+    } else {
+      cancel.style.display = "none";
+      ok.textContent = cfg.okText || "Aceptar";
+      ok.onclick = cerrarModal;
+    }
+    $("modalOverlay").style.display = "flex";
+  }
+  function cerrarModal(){
+    const o = $("modalOverlay"); if (o) o.style.display = "none";
+    const ok = $("modalOk"); if (ok) ok.onclick = cerrarModal;
+  }
+  function setModalLoading(on){
+    if ($("modalLoading")) $("modalLoading").style.display = on ? "flex" : "none";
+    if ($("modalOk")) $("modalOk").disabled = !!on;
+    if ($("modalCancel")) $("modalCancel").disabled = !!on;
+  }
+
+  /* ---------------- curso / asignatura ---------------- */
+  function cargarCursos(){
+    const sel = $("curso"); if (!sel) return;
+    const cursos = [...new Set((S.ASIGNACIONES || []).map(x => String(x && x.curso || "").trim()).filter(Boolean))];
+    sel.innerHTML = '<option value="">Seleccionar</option>' + cursos.map(c => '<option>' + esc(c) + '</option>').join("");
+  }
+  function onCursoChange(){
+    const curso = $("curso").value;
+    const asig = [...new Set((S.ASIGNACIONES || [])
+      .filter(x => String(x.curso || "").trim() === curso)
+      .map(x => String(x.asignatura || "").trim()).filter(Boolean))];
+    $("asignatura").innerHTML = '<option value="">Seleccionar</option>' + asig.map(a => '<option>' + esc(a) + '</option>').join("");
+    if (asig.length === 1) $("asignatura").value = asig[0];
+    onAsignaturaChange();
+  }
+  function onAsignaturaChange(){
+    const c = $("curso").value, a = $("asignatura").value;
+    $("badgeCurso").textContent = c && a ? "Curso / Asignatura: " + c + " – " + a : c ? "Curso: " + c : "Curso / Asignatura: —";
+    try{ localStorage.setItem(LS_PREFIX + "ultimo", JSON.stringify({ curso:c, asignatura:a })); }catch(e){}
+  }
+
+  /* ---------------- init ---------------- */
+  function initAsistenciaEstudiantes(){
+    S.TOKEN = token();
+    spinner(true, "Cargando formulario…");
+    run("apiAsistenciaGetFormulario", {}, res => {
+      spinner(false);
+      if (!res || !res.ok) return mostrar((res && res.msg) || "No se pudo cargar el formulario.", true);
+      const d = res.data || {};
+      S.ASIGNACIONES = Array.isArray(d.asignaciones) ? d.asignaciones : [];
+      $("fecha").value = d.fecha || hoyISO();
+      $("ciclo").value = d.ciclo || String(new Date().getFullYear());
+      cargarCursos();
+
+      let ult = null;
+      try{ ult = JSON.parse(localStorage.getItem(LS_PREFIX + "ultimo") || "null"); }catch(e){}
+      const sel = $("curso");
+      if (ult && ult.curso && [...sel.options].some(o => o.value === ult.curso)){
+        sel.value = ult.curso; onCursoChange();
+        if (ult.asignatura && [...$("asignatura").options].some(o => o.value === ult.asignatura)){
+          $("asignatura").value = ult.asignatura; onAsignaturaChange();
+        }
+      } else if (sel.options.length === 2){
+        sel.selectedIndex = 1; onCursoChange();
+      }
+      renderTabla();
+    }, err => { spinner(false); mostrar((err && err.message) || String(err), true); });
+  }
+
+  /* ---------------- cargar (UNA llamada) ---------------- */
+  function buscar(){
+    if (RUN.cargando) return;
+    const curso = $("curso").value, asignatura = $("asignatura").value;
+    const ciclo = $("ciclo").value, fecha = $("fecha").value;
+    if (!curso) return toast("Seleccioná un curso.", "err");
+    if (!asignatura) return toast("Seleccioná una asignatura.", "err");
+    if (!fecha) return toast("Fecha obligatoria.", "err");
+
+    RUN.cargando = true;
+    $("resumenBox").innerHTML = "";
+
+    // 1) Lista guardada en el dispositivo: se muestra al instante (sin marcar hasta que llegue el servidor)
+    const listaLocal = leerListaLocal(ciclo, curso);
+    if (listaLocal){
+      S.CTX = { curso, asignatura, ciclo, fecha, estudiantes: listaLocal, pendiente: true };
+      S.ESTADO = {};
+      renderTabla();
+      mostrar("Buscando asistencia ya registrada…", false);
+      $("btnCargar").disabled = true;
+    } else {
+      spinner(true, "Cargando estudiantes…");
+    }
+
+    const t0 = Date.now();
+    run("apiAsistenciaCargar", { curso, asignatura, ciclo, fecha }, res => {
+      RUN.cargando = false;
+      spinner(false);
+      $("btnCargar").disabled = false;
+      if (!res || !res.ok){
+        if (listaLocal){ S.CTX = null; renderTabla(); }
+        return mostrar((res && res.msg) || "No se pudo cargar.", true);
+      }
+      if (res.ms) console.log("[Asistencia] servidor:", res.ms, "| total con red:", Date.now() - t0, "ms");
+      guardarListaLocal(ciclo, curso, res.estudiantes || []);
+
+      S.CTX = { curso, asignatura, ciclo, fecha, estudiantes: res.estudiantes || [] };
+      S.ESTADO = {};
+      (res.data || []).forEach(r => {
+        S.ESTADO[String(r.legajo).trim()] = {
+          estado: String(r.estado || "").toUpperCase(),
+          horaRetiro: r.horaRetiro || "", obs: r.obs || ""
+        };
+      });
+      // estudiantes con registro pero que ya no figuran en la lista (pase, cambio de curso)
+      const enLista = new Set(S.CTX.estudiantes.map(e => String(e.legajo)));
+      (res.data || []).forEach(r => {
+        if (!enLista.has(String(r.legajo))) S.CTX.estudiantes.push({ legajo: String(r.legajo), nombre: r.estudiante || "" });
+      });
+
+      S.MODO_ASISTENCIA = res.origen === "asistencia_estudiantes" ? "modificar" : "guardar";
+
+      // borrador local de ESTE curso/asignatura/fecha (si el docente no llegó a guardar)
+      const bor = leerBorrador();
+      if (bor && bor.estado){
+        Object.keys(bor.estado).forEach(l => { S.ESTADO[l] = bor.estado[l]; });
+        mostrarTemporal("Se recuperaron cambios sin guardar de esta clase.", 4000);
+      } else if (res.origen === "asistencia_estudiantes"){
+        mostrarTemporal("Asistencia ya registrada: podés modificarla.", 3000);
+      } else if (res.origen === "parte_diario_estudiantes"){
+        mostrarTemporal("Se precargó el parte diario de preceptoría. Revisá y guardá.", 3500);
+      } else {
+        mostrarTemporal("Sin registros para esta clase. Marcá la asistencia.", 2500);
+      }
+
+      actualizarBotonGuardar();
+      renderTabla();
+    }, err => {
+      RUN.cargando = false;
+      spinner(false);
+      $("btnCargar").disabled = false;
+      if (listaLocal){ S.CTX = null; renderTabla(); }
+      mostrar("Error al cargar: " + ((err && err.message) || String(err)), true);
+    });
+  }
+
+  /* lista de estudiantes guardada en el dispositivo (7 días) */
+  function claveLista(ciclo, curso){ return LS_PREFIX + "lista|" + ciclo + "|" + curso; }
+  function leerListaLocal(ciclo, curso){
+    try{
+      const v = JSON.parse(localStorage.getItem(claveLista(ciclo, curso)) || "null");
+      if (v && Array.isArray(v.l) && v.l.length && Date.now() - v.ts < 7 * 86400000) return v.l;
+    }catch(e){}
+    return null;
+  }
+  function guardarListaLocal(ciclo, curso, lista){
+    try{ localStorage.setItem(claveLista(ciclo, curso), JSON.stringify({ ts: Date.now(), l: lista })); }catch(e){}
+  }
+
+  /* ---------------- tabla (se dibuja UNA vez) ---------------- */
+  function renderTabla(){
+    const tabla = $("tabla");
+    if (!tabla) return;
+    if (!S.CTX || !S.CTX.estudiantes.length){
+      tabla.innerHTML = '<div class="tableWrap"><div class="empty">' +
+        (S.CTX ? "No hay estudiantes en este curso." : "Elegí curso y asignatura y tocá «Cargar».") + '</div></div>';
+      recalcularTotales();
+      return;
+    }
+
+    const espera = !!S.CTX.pendiente;
+    const filas = S.CTX.estudiantes.map(est => {
+      const leg = String(est.legajo).trim();
+      const id = sid(leg);
+      const st = S.ESTADO[leg] || {};
+      const e = st.estado || "";
+      const botones = ESTADOS.map(x =>
+        '<input type="radio" id="as_' + id + '_' + x + '" name="as_' + id + '" value="' + x + '"' + (e === x ? " checked" : "") + (espera ? " disabled" : "") + '>' +
+        '<label for="as_' + id + '_' + x + '" class="' + x + '">' + x + '</label>').join("");
+      return '<tr data-legajo="' + esc(leg) + '"' + (e ? "" : ' class="sinMarcar"') + '>' +
+        '<td class="name">' + esc(est.nombre) + '<small>Legajo ' + esc(leg) + '</small></td>' +
+        '<td><div class="est">' + botones + '</div></td>' +
+        '<td class="tdHora' + (e === "R" ? " activa" : "") + '"><input type="time" class="horaRetiro" value="' + esc(st.horaRetiro || "") + '"' + (e === "R" ? "" : " disabled") + '></td>' +
+        '<td><textarea class="obs" rows="1" placeholder="Observación...">' + esc(st.obs || "") + '</textarea></td>' +
+      '</tr>';
+    }).join("");
+
+    tabla.innerHTML = (espera ? '<div class="espera">Cargando la asistencia ya registrada…</div>' : '') +
+      '<div class="tableWrap' + (espera ? ' en-espera' : '') + '"><table class="tAsis"><thead><tr>' +
+      '<th style="text-align:left">Estudiante</th><th>Asistencia</th><th>Hora retiro</th><th>Observación</th>' +
+      '</tr></thead><tbody>' + filas + '</tbody></table></div>';
+    recalcularTotales();
+  }
+
+  function estadoDe(leg){ return (S.ESTADO[leg] && S.ESTADO[leg].estado) || ""; }
+
+  function recalcularTotales(){
+    const b = $("badgeTot"); if (!b) return;
+    if (!S.CTX || !S.CTX.estudiantes.length){ b.textContent = "Totales: —"; return; }
+    const c = { P:0, A:0, J:0, T:0, R:0 }; let faltan = 0;
+    S.CTX.estudiantes.forEach(e => { const st = estadoDe(String(e.legajo)); if (st) c[st]++; else faltan++; });
+    const asisten = c.P + c.T + c.R, inasisten = c.A + c.J, tot = asisten + inasisten;
+    const porc = tot ? (Math.round(asisten / tot * 1000) / 10) + "%" : "—";
+    b.textContent = "P " + c.P + " · A " + c.A + " · J " + c.J + " · T " + c.T + " · R " + c.R +
+      " · Asistencia " + porc + (faltan ? " · Faltan " + faltan : " · Completo ✓");
+  }
+
+  function marcarTodosEstado(estado){
+    if (!S.CTX || !S.CTX.estudiantes.length) return toast("Primero cargá la lista.", "err");
+    if (S.CTX.pendiente) return toast("Esperá a que termine de cargar.", "err");
+    S.CTX.estudiantes.forEach(e => {
+      const leg = String(e.legajo);
+      const st = S.ESTADO[leg] = S.ESTADO[leg] || {};
+      st.estado = estado; st.horaRetiro = "";
+    });
+    renderTabla();
+    guardarBorrador();
+  }
+
+  /* delegación de eventos: un solo manejador para toda la tabla */
+  function onTablaChange(e){
+    const tr = e.target.closest("tr[data-legajo]"); if (!tr) return;
+    const leg = tr.getAttribute("data-legajo");
+    const st = S.ESTADO[leg] = S.ESTADO[leg] || {};
+    if (e.target.type === "radio"){
+      st.estado = e.target.value;
+      tr.classList.remove("sinMarcar");
+      const hr = tr.querySelector(".horaRetiro"), td = tr.querySelector(".tdHora");
+      if (st.estado === "R"){ hr.disabled = false; td.classList.add("activa"); }
+      else { hr.disabled = true; hr.value = ""; st.horaRetiro = ""; td.classList.remove("activa"); }
+      recalcularTotales();
+    } else if (e.target.classList.contains("horaRetiro")){
+      st.horaRetiro = e.target.value;
+    } else if (e.target.classList.contains("obs")){
+      st.obs = e.target.value;
+    }
+    guardarBorrador();
+  }
+
+  /* ---------------- borrador local (por clase) ---------------- */
+  function claveBorrador(){
+    const c = S.CTX; if (!c) return "";
+    return LS_PREFIX + [c.ciclo, c.fecha, c.curso, c.asignatura].join("|");
+  }
+  let tBor = null;
+  function guardarBorrador(){
+    clearTimeout(tBor);
+    tBor = setTimeout(() => {
+      const k = claveBorrador(); if (!k) return;
+      try{ localStorage.setItem(k, JSON.stringify({ ts: Date.now(), estado: S.ESTADO })); }catch(e){}
+    }, 600);
+  }
+  function leerBorrador(){
+    const k = claveBorrador(); if (!k) return null;
+    try{
+      const b = JSON.parse(localStorage.getItem(k) || "null");
+      if (b && Date.now() - b.ts < 12 * 3600 * 1000) return b;
+      localStorage.removeItem(k);
+    }catch(e){}
+    return null;
+  }
+  function borrarBorrador(){
+    clearTimeout(tBor);
+    const k = claveBorrador(); if (k){ try{ localStorage.removeItem(k); }catch(e){} }
+  }
+
+  /* ---------------- guardar ---------------- */
+  function actualizarBotonGuardar(){
+    const b = $("btnGuardarAsistencia");
+    if (b) b.textContent = S.MODO_ASISTENCIA === "modificar" ? "Modificar asistencia" : "Guardar asistencia";
+  }
+
+  function guardar(){
+    if (!S.CTX || !S.CTX.estudiantes.length) return toast("No hay estudiantes para guardar.", "err");
+    if (S.CTX.pendiente || RUN.cargando) return toast("Esperá a que termine de cargar.", "err");
+    const faltan = S.CTX.estudiantes.filter(e => !estadoDe(String(e.legajo)));
+    if (faltan.length){
+      const tr = document.querySelector('#tabla tr.sinMarcar');
+      if (tr) tr.scrollIntoView({ behavior:"smooth", block:"center" });
+      return toast("Faltan " + faltan.length + " estudiante(s) sin asistencia marcada.", "err");
+    }
+    const sinHora = S.CTX.estudiantes.filter(e => estadoDe(String(e.legajo)) === "R" && !(S.ESTADO[String(e.legajo)].horaRetiro));
+    abrirModal({
+      title: "Confirmar asistencia",
+      msg: "¿Guardar la asistencia de " + S.CTX.curso + " – " + S.CTX.asignatura + " del " + dmy(S.CTX.fecha) + "?" +
+           (sinHora.length ? " (Hay " + sinHora.length + " retiro(s) sin hora.)" : ""),
+      mode: "confirm", okText: "Guardar", onOk: confirmarGuardar
+    });
+  }
+
+  function confirmarGuardar(){
+    if (RUN.guardando) return;
+    RUN.guardando = true;
+    setModalLoading(true);
+    const c = S.CTX;
+    const payload = {
+      modo: S.MODO_ASISTENCIA, fecha: c.fecha, ciclo: c.ciclo, curso: c.curso, asignatura: c.asignatura,
+      estudiantes: c.estudiantes.map(e => {
+        const leg = String(e.legajo), st = S.ESTADO[leg] || {};
+        return { legajo: leg, estudiante: e.nombre, estado: st.estado || "",
+                 horaRetiro: st.estado === "R" ? (st.horaRetiro || "") : "", obs: st.obs || "" };
+      })
+    };
+    run("apiAsistenciaGuardar", payload, res => {
+      RUN.guardando = false;
+      setModalLoading(false);
+      if (!res || !res.ok){ cerrarModal(); return toast((res && res.msg) || "Error al guardar.", "err"); }
+      borrarBorrador();
+      S.MODO_ASISTENCIA = "modificar";
+      actualizarBotonGuardar();
+      const r = res.resumen || {};
+      abrirModal({
+        title: "Asistencia registrada",
+        msg: (res.msg || "Asistencia guardada.") + "  P " + (r.P||0) + " · A " + (r.A||0) + " · J " + (r.J||0) +
+             " · T " + (r.T||0) + " · R " + (r.R||0) + " · " + (r.PORCENTAJE||0) + "%"
+      });
+    }, err => {
+      RUN.guardando = false;
+      setModalLoading(false);
+      cerrarModal();
+      toast("No se pudo guardar: " + ((err && err.message) || String(err)) + ". Tus marcas quedaron guardadas en este dispositivo.", "err");
+    });
+  }
+
+  /* ---------------- consultas ---------------- */
+  function claseActual(){
+    const curso = $("curso").value, asignatura = $("asignatura").value;
+    if (!curso || !asignatura){ toast("Seleccioná curso y asignatura.", "err"); return null; }
+    return { curso, asignatura, ciclo: $("ciclo").value };
+  }
+  function pedirRango(titulo, alConsultar){
+    if (!claseActual()) return;
+    const hoy = hoyISO(), d = new Date(); d.setDate(d.getDate() - 30);
+    const hace30 = d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+    abrirModal({
+      title: titulo, mode: "confirm", okText: "Consultar",
+      extraHtml: '<div class="formGrid"><label>Desde<input type="date" id="rgDesde" value="' + hace30 + '"></label>' +
+                 '<label>Hasta<input type="date" id="rgHasta" value="' + hoy + '"></label></div>',
+      onOk: () => {
+        const desde = $("rgDesde").value, hasta = $("rgHasta").value;
+        if (!desde || !hasta) return toast("Indicá el rango de fechas.", "err");
+        if (desde > hasta) return toast("La fecha desde no puede ser mayor que la fecha hasta.", "err");
+        setModalLoading(true);
+        alConsultar(desde, hasta);
+      }
+    });
+  }
+
+  function verAsistencia(){
+    pedirRango("Ver asistencia", (desde, hasta) => {
+      run("apiAsistenciaVerRango", Object.assign(claseActual(), { desde, hasta }), res => {
+        setModalLoading(false);
+        if (!res || !res.ok) return toast((res && res.msg) || "No se pudo obtener la asistencia.", "err");
+        const det = res.detalle || [];
+        const fechas = [...new Set(det.map(r => r.fecha))].sort();
+        const al = {};
+        det.forEach(r => {
+          (al[r.legajo] = al[r.legajo] || { estudiante: r.estudiante, e:{} }).e[r.fecha] = r.estado;
+        });
+        const filas = Object.keys(al).map(k => al[k]).sort((a,b) => a.estudiante.localeCompare(b.estudiante, "es"));
+        let h = '<div style="margin-bottom:8px;font-weight:bold">' + esc(dmy(res.desde)) + ' al ' + esc(dmy(res.hasta)) + '</div>';
+        h += '<div class="tableWrap" style="max-height:60vh"><table class="tRango"><thead><tr><th>Estudiante</th>' +
+             fechas.map(f => '<th>' + esc(dmy(f).slice(0,5)) + '</th>').join("") + '</tr></thead><tbody>';
+        h += filas.length ? filas.map(a => '<tr><td class="name">' + esc(a.estudiante) + '</td>' +
+             fechas.map(f => { const s = a.e[f] || ""; return '<td class="' + (s ? "st" + s : "") + '">' + esc(s) + '</td>'; }).join("") + '</tr>').join("")
+             : '<tr><td colspan="' + (fechas.length + 1) + '">No hay registros en el período.</td></tr>';
+        h += '</tbody></table></div>';
+        abrirModal({ title: "Asistencia por fecha", extraHtml: h, okText: "Cerrar" });
+      }, err => { setModalLoading(false); toast((err && err.message) || String(err), "err"); });
+    });
+  }
+
+  function verResumen(){
+    pedirRango("Resumen de asistencia", (desde, hasta) => {
+      run("apiAsistenciaResumenRango", Object.assign(claseActual(), { desde, hasta }), res => {
+        setModalLoading(false);
+        if (!res || !res.ok) return toast((res && res.msg) || "No se pudo obtener el resumen.", "err");
+        const rs = res.resumen || [];
+        let h = '<div style="margin-bottom:8px;font-weight:bold">' + esc(dmy(res.desde)) + ' al ' + esc(dmy(res.hasta)) + '</div>';
+        h += '<div class="tableWrap" style="max-height:60vh"><table class="tRango"><thead><tr><th>Estudiante</th><th>P</th><th>A</th><th>J</th><th>T</th><th>R</th><th>Total</th><th>%</th></tr></thead><tbody>';
+        h += rs.length ? rs.map(i => '<tr><td class="name">' + esc(i.estudiante) + '</td>' +
+             '<td class="stP">' + (i.presentes||0) + '</td><td class="stA">' + (i.ausentes||0) + '</td>' +
+             '<td class="stJ">' + (i.justificadas||0) + '</td><td class="stT">' + (i.tardanzas||0) + '</td>' +
+             '<td class="stR">' + (i.retiros||0) + '</td><td>' + (i.total||0) + '</td>' +
+             '<td><b>' + Number(i.porcentajeAsistencia||0).toFixed(1) + '%</b></td></tr>').join("")
+             : '<tr><td colspan="8">No hay registros en el período.</td></tr>';
+        h += '</tbody></table></div>';
+        abrirModal({ title: "Resumen de asistencia", extraHtml: h, okText: "Cerrar" });
+      }, err => { setModalLoading(false); toast((err && err.message) || String(err), "err"); });
+    });
+  }
+
+  function exportarPDF(){
+    const c = claseActual(); if (!c) return;
+    const fecha = $("fecha").value;
+    if (!fecha) return toast("Fecha obligatoria.", "err");
+    // abrir la pestaña ya (los celulares bloquean ventanas abiertas después de una espera)
+    const win = window.open("", "_blank");
+    spinner(true, "Generando PDF…");
+    run("apiAsistenciaExportarPDFConResumen", Object.assign(c, { fecha }), res => {
+      spinner(false);
+      if (!res || !res.ok){ if (win) win.close(); return mostrar((res && res.msg) || "No se pudo generar el PDF.", true); }
+      mostrarTemporal(res.msg || "PDF generado.", 2500);
+      if (res.url){ if (win) win.location.href = res.url; else window.open(res.url, "_blank"); }
+      else if (win) win.close();
+    }, err => { spinner(false); if (win) win.close(); mostrar((err && err.message) || String(err), true); });
+  }
+
+  function cerrarTabla(){
+    S.CTX = null; S.ESTADO = {}; S.MODO_ASISTENCIA = "guardar";
+    $("resumenBox").innerHTML = "";
+    $("curso").value = "";
+    $("asignatura").innerHTML = '<option value="">Seleccionar</option>';
+    onAsignaturaChange();
+    actualizarBotonGuardar();
+    renderTabla();
+    mostrarTemporal("Formulario limpiado.", 1800);
+  }
+
+  /* ---------------- eventos (una sola vez por carga del HTML) ---------------- */
+  $("curso").addEventListener("change", onCursoChange);
+  $("asignatura").addEventListener("change", onAsignaturaChange);
+  $("btnCargar").addEventListener("click", buscar);
+  $("btnGuardarAsistencia").addEventListener("click", guardar);
+  $("btnVer").addEventListener("click", verAsistencia);
+  $("btnResumen").addEventListener("click", verResumen);
+  $("btnPdf").addEventListener("click", exportarPDF);
+  $("btnLimpiar").addEventListener("click", cerrarTabla);
+  $("modalX").addEventListener("click", cerrarModal);
+  $("modalCancel").addEventListener("click", cerrarModal);
+  document.querySelectorAll('#asisDoc [data-masivo]').forEach(b =>
+    b.addEventListener("click", () => marcarTodosEstado(b.getAttribute("data-masivo"))));
+  $("tabla").addEventListener("change", onTablaChange);
+  $("tabla").addEventListener("input", e => { if (e.target.classList.contains("obs")) onTablaChange(e); });
+
+  if (!window.__asisEscHook){
+    window.__asisEscHook = true;
+    document.addEventListener("keydown", e => {
+      const m = document.getElementById("modalOverlay");
+      if (e.key === "Escape" && m && m.style.display === "flex") m.style.display = "none";
+    });
+  }
+
+  /* ---------------- API pública (compatibilidad con el shell) ---------------- */
+  window.initAsistenciaEstudiantes = initAsistenciaEstudiantes;
+  window.buscar = buscar;
+  window.guardar = guardar;
+  window.verAsistencia = verAsistencia;
+  window.verResumen = verResumen;
+  window.exportarPDF = exportarPDF;
+  window.cerrarTabla = cerrarTabla;
+  window.marcarTodosEstado = marcarTodosEstado;
+  window.onCursoChange = onCursoChange;
+  window.onAsignaturaChange = onAsignaturaChange;
+  window.cerrarModal = cerrarModal;
+  window.LT_toast = window.LT_toast || toast;
+  window.LT_modal = window.LT_modal || abrirModal;
+  window.limpiarEstadoAsistencia = function(){ S.CTX = null; S.ESTADO = {}; RUN.cargando = RUN.guardando = false; };
+  if (!window.byId) window.byId = $;
+
+  renderTabla();
+  // El shell de SIGED llama a initAsistenciaEstudiantes() después de insertar este HTML.
+})();
+</script>
+<script>SIGEDApp.arrancar("initAsistenciaEstudiantes");</script>
+</body>
+</html>

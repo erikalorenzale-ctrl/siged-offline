@@ -1,0 +1,1499 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script src="../js/config.js"></script><script src="../js/db.js"></script><script src="../js/core.js"></script><script src="../js/shim.js"></script><script>SIGEDApp.modulo("entrevista");</script>
+
+  
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>SIGED 7733 – Entrevista de Estudiantes</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --c1:#1E4A63;
+      --c2:#009CD9;
+      --bg:#eef5f8;
+      --txt:#111;
+      --line:#222;
+      --soft:#d8ebf4;
+      --ok:#0a7d4f;
+      --err:#c0392b;
+      --warn:#a56b00;
+      --panel:#ffffff;
+      --muted:#5f6b73;
+      --shadow:0 10px 24px rgba(0,0,0,.10);
+    }
+
+    *{box-sizing:border-box;font-family:'Lato',sans-serif}
+    html,body{margin:0;padding:0;background:var(--bg);color:var(--txt)}
+
+    body{
+      min-height:100vh;
+    }
+
+    .app{
+      max-width:1480px;
+      margin:0 auto;
+      padding:20px;
+    }
+
+    .topbar{
+      background:var(--c1);
+      color:#fff;
+      border-bottom:5px solid var(--c2);
+      border-radius:18px;
+      padding:18px 22px;
+      box-shadow:var(--shadow);
+      margin-bottom:18px;
+    }
+
+    .topbar h1{
+      margin:0;
+      font-size:24px;
+      font-weight:800;
+      letter-spacing:.2px;
+    }
+
+    .topbar .sub{
+      margin-top:6px;
+      color:#d8eef7;
+      font-size:14px;
+    }
+
+    .layout{
+      display:grid;
+      grid-template-columns:minmax(820px, 1fr) 340px;
+      gap:18px;
+      align-items:start;
+    }
+
+    .panel{
+      background:var(--panel);
+      border:1px solid #d7e7ee;
+      border-radius:18px;
+      box-shadow:var(--shadow);
+    }
+
+    .form-panel{
+      padding:18px;
+      overflow:auto;
+    }
+
+    .side-panel{
+      padding:16px;
+      position:sticky;
+      top:18px;
+    }
+
+    .ficha-wrap{
+      background:#fff;
+      padding:10px;
+      border-radius:10px;
+    }
+
+    .ficha{
+      width:100%;
+      min-width:820px;
+      border-collapse:collapse;
+      table-layout:fixed;
+      background:#fff;
+    }
+
+    .ficha td,
+    .ficha th{
+      border:2px solid var(--line);
+      vertical-align:middle;
+      padding:4px 6px;
+      font-size:13px;
+      color:#111;
+    }
+
+    .ficha .label{
+      font-weight:800;
+      text-transform:uppercase;
+      text-align:left;
+      background:#fff;
+    }
+
+    .ficha .label-center{
+      font-weight:800;
+      text-transform:uppercase;
+      text-align:center;
+      background:#fff;
+    }
+
+    .ficha .small{
+      font-size:12px;
+      font-weight:800;
+      text-transform:uppercase;
+    }
+
+    .ficha .tiny{
+      font-size:11px;
+      font-weight:800;
+      text-transform:uppercase;
+    }
+
+    .ficha .section-box{
+      height:92px;
+      padding:0;
+    }
+
+    .ficha .section-box textarea{
+      width:100%;
+      height:90px;
+      border:none;
+      outline:none;
+      resize:vertical;
+      padding:8px;
+      font-size:13px;
+      line-height:1.25;
+    }
+
+    .ficha .section-box-sm{
+      height:74px;
+      padding:0;
+    }
+
+    .ficha .section-box-sm textarea{
+      width:100%;
+      height:72px;
+      border:none;
+      outline:none;
+      resize:vertical;
+      padding:8px;
+      font-size:13px;
+      line-height:1.25;
+    }
+
+    .ficha input[type="text"],
+    .ficha input[type="date"],
+    .ficha input[type="email"]{
+      width:100%;
+      border:none;
+      outline:none;
+      background:transparent;
+      font-size:13px;
+      padding:2px 4px;
+      height:28px;
+    }
+
+    .ficha .cell-pad{
+      padding:0 4px;
+    }
+
+    .ficha .phones-table{
+      width:100%;
+      border-collapse:collapse;
+      table-layout:fixed;
+    }
+
+    .ficha .phones-table td,
+    .ficha .phones-table th{
+      border:2px solid var(--line);
+      padding:4px 6px;
+      font-size:12px;
+    }
+
+    .ficha .phones-table input{
+      width:100%;
+      border:none;
+      outline:none;
+      background:transparent;
+      font-size:12px;
+      padding:2px 2px;
+      height:24px;
+    }
+
+    .ficha .resources-table{
+      width:100%;
+      border-collapse:collapse;
+      table-layout:fixed;
+    }
+
+    .ficha .resources-table td,
+    .ficha .resources-table th{
+      border:2px solid var(--line);
+      padding:4px 4px;
+      font-size:12px;
+      text-align:center;
+      vertical-align:middle;
+    }
+
+    .ficha .resources-table .left{
+      text-align:left;
+      font-weight:700;
+      padding-left:8px;
+    }
+
+    .ficha input[type="checkbox"]{
+      width:16px;
+      height:16px;
+      accent-color:var(--c1);
+      cursor:pointer;
+    }
+
+    .toolbar{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top:14px;
+    }
+
+    .btn{
+      appearance:none;
+      -webkit-appearance:none;
+      border:none;
+      border-radius:14px;
+      padding:12px 18px;
+      font-weight:800;
+      cursor:pointer;
+      font-size:14px;
+      transition:.18s ease;
+    }
+
+    .btn-primary{background:var(--c1);color:#fff;}
+    .btn-primary:hover{filter:brightness(1.04);}
+    .btn-secondary{background:#e6ecef;color:#243840;}
+    .btn-secondary:hover{background:#dce5e9;}
+    .btn-soft{background:var(--soft);color:var(--c1);}
+    .btn-soft:hover{background:#cae4f0;}
+
+    .status{
+      margin-top:12px;
+      border-radius:12px;
+      padding:12px 14px;
+      font-size:14px;
+      display:none;
+      white-space:pre-wrap;
+    }
+    .status.ok{display:block;background:#e9f8f0;color:var(--ok);border:1px solid #bfe7ce;}
+    .status.err{display:block;background:#fdeeee;color:var(--err);border:1px solid #f5c2c2;}
+    .status.warn{display:block;background:#fff6e8;color:var(--warn);border:1px solid #f0d7a1;}
+    .status.info{display:block;background:#eef8fd;color:#0d5f86;border:1px solid #cfe8f7;}
+
+    .side-title{
+      margin:0 0 6px 0;
+      color:var(--c1);
+      font-size:20px;
+      font-weight:800;
+    }
+
+    .side-sub{
+      margin:0 0 14px 0;
+      font-size:13px;
+      color:var(--muted);
+      line-height:1.35;
+    }
+
+    .search-box{
+      border:1px solid #d7e7ee;
+      border-radius:16px;
+      padding:14px;
+      background:#fbfeff;
+      margin-bottom:14px;
+    }
+
+    .search-box h3{
+      margin:0 0 10px 0;
+      color:var(--c1);
+      font-size:15px;
+      font-weight:800;
+    }
+
+    .search-box input{
+      width:100%;
+      border:1px solid #cfe6ea;
+      border-radius:12px;
+      padding:11px 12px;
+      font-size:14px;
+      outline:none;
+      margin-bottom:10px;
+    }
+
+    .search-box input:focus{
+      border-color:var(--c2);
+      box-shadow:0 0 0 3px rgba(0,156,217,.12);
+    }
+
+    .search-box .btn{
+      width:100%;
+    }
+
+    .helper-box{
+      border:1px dashed #cfe6ea;
+      border-radius:14px;
+      padding:12px;
+      background:#f4fafa;
+      font-size:13px;
+      color:#35545f;
+      line-height:1.4;
+    }
+
+    /* Modal */
+    .modal-overlay{
+      position:fixed;
+      inset:0;
+      background:rgba(0,0,0,.45);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      z-index:99999;
+      padding:18px;
+    }
+
+    .modal{
+      width:min(560px, 96vw);
+      background:#fff;
+      border-radius:18px;
+      border:1px solid #cfe6ea;
+      box-shadow:0 18px 48px rgba(0,0,0,.28);
+      overflow:hidden;
+    }
+
+    .modal-header{
+      background:#1E4A63;
+      color:#fff;
+      padding:14px 16px;
+      font-weight:800;
+      font-size:15px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+    }
+
+    .modal-close{
+      border:none;
+      background:rgba(255,255,255,.14);
+      color:#fff;
+      width:32px;
+      height:32px;
+      border-radius:10px;
+      cursor:pointer;
+      font-size:18px;
+    }
+
+    .modal-body{
+      padding:16px;
+      color:#103f3f;
+      font-size:14px;
+      line-height:1.35;
+      white-space:pre-wrap;
+    }
+
+    .modal-kv{
+      margin-top:12px;
+      border:1px dashed #cfe6ea;
+      border-radius:12px;
+      padding:10px 12px;
+      background:#f4fafa;
+    }
+
+    .modal-actions{
+      display:flex;
+      gap:10px;
+      justify-content:flex-end;
+      padding:14px 16px 16px;
+      border-top:1px solid #cfe6ea;
+    }
+
+    .modal-btn{
+      border:none;
+      border-radius:12px;
+      padding:10px 16px;
+      font-weight:800;
+      cursor:pointer;
+      font-size:14px;
+    }
+
+    .modal-btn.cancel{background:#e9ecef;color:#333;}
+    .modal-btn.ok{background:#1E4A63;color:#fff;}
+    .modal-btn:disabled{opacity:.6;cursor:not-allowed;}
+
+    .modal-loading{
+      display:none;
+      align-items:center;
+      gap:10px;
+      margin-top:12px;
+      color:#1E4A63;
+      font-weight:800;
+    }
+
+    .modal-dot{
+      width:10px;
+      height:10px;
+      border-radius:50%;
+      background:#009CD9;
+      animation:pulse 1s infinite ease-in-out;
+    }
+
+    @keyframes pulse{
+      0%,100%{transform:scale(1);opacity:.6;}
+      50%{transform:scale(1.6);opacity:1;}
+    }
+
+    @media (max-width:1240px){
+      .layout{
+        grid-template-columns:1fr;
+      }
+      .side-panel{
+        position:static;
+      }
+    }
+
+    @media (max-width:900px){
+      .app{
+        padding:12px;
+      }
+      .topbar{
+        border-radius:14px;
+        padding:14px 16px;
+      }
+      .form-panel{
+        padding:10px;
+      }
+    }
+  </style>
+
+<!-- ===================== TEMA INSTITUCIONAL SIGED (igual a la plataforma) ===================== -->
+<style id="siged-tema">
+:root{
+  --c1:#1E4A63; --c2:#029CDC;
+  --az:#15374b; --az2:#1E4A63; --cel:#029CDC; --oro:#c8a24a;
+  --bg:#f2f5f8; --borde:#dbe3ea; --txt:#1d2b36; --txt2:#5b6b78;
+  --ok:#1b7f4f; --err:#b3261e;
+  --sombra:0 1px 2px rgba(16,40,58,.06),0 4px 14px rgba(16,40,58,.06);
+  --sombra2:0 2px 4px rgba(16,40,58,.08),0 10px 26px rgba(16,40,58,.12);
+}
+html,body{background:var(--bg)!important;}
+body{color:var(--txt);font-family:'Lato',sans-serif;font-size:15px;line-height:1.45;}
+body *:not(.ficha *){font-family:inherit;}
+
+/* ---------- Franja y pie institucional ---------- */
+.inst-strip{
+  display:flex;justify-content:space-between;gap:12px;
+  background:var(--az);color:#cfdde6;font-size:12px;letter-spacing:.04em;text-transform:uppercase;padding:6px 24px;
+}
+.inst-strip .f{text-transform:none;letter-spacing:0;}
+.inst-footer{margin-top:28px;padding:16px 24px;text-align:center;color:var(--txt2);font-size:12.5px;
+  border-top:1px solid var(--borde);background:#fff;}
+.inst-footer b{color:var(--az);}
+
+/* ---------- Encabezados de cada página ---------- */
+body > header, body > .header, #header, .siged-cab{
+  background:#fff!important;color:var(--txt)!important;
+  border-bottom:1px solid var(--borde)!important;position:relative;
+  box-shadow:0 1px 0 rgba(0,0,0,.02);
+}
+body > header::after, body > .header::after, .siged-cab::after{
+  content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;
+  background:linear-gradient(90deg,var(--az2) 0 60%,var(--cel) 60% 85%,var(--oro) 85% 100%);
+}
+body > header h1, body > .header h1, body > .header div[style*="font-size:20px"], #header h1{
+  color:var(--az)!important;font-weight:700;font-size:19px!important;
+}
+body > header p, body > .header div[style*="font-size:13px"]{color:var(--txt2)!important;opacity:1!important;}
+body > header img, body > .header img{
+  height:50px!important;width:50px!important;object-fit:contain;border-radius:50%!important;
+  background:#fff!important;padding:3px!important;border:1px solid var(--borde);
+}
+.sep{display:none;}
+
+/* ---------- Tarjetas ---------- */
+.card, .modulo-content, .menu-card, .blockGroup{
+  border-radius:12px!important;border:1px solid var(--borde);box-shadow:var(--sombra)!important;
+}
+.card{background:#fff;}
+h1:not(.ficha *),h2:not(.ficha *),h3:not(.ficha *){color:var(--az);}
+
+/* ---------- Campos ---------- */
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=button]):not([type=submit]):not(.ficha *),
+select:not(.ficha *), textarea:not(.ficha *){
+  border:1px solid #c9d6df!important;border-radius:8px!important;background:#fff;color:var(--txt);
+  font-size:14.5px;min-height:40px;
+}
+select[multiple]{min-height:96px;}
+textarea:not(.ficha *){min-height:80px;}
+input:focus:not(.ficha *), select:focus:not(.ficha *), textarea:focus:not(.ficha *){
+  outline:none!important;border-color:var(--cel)!important;box-shadow:0 0 0 3px rgba(2,156,220,.18)!important;
+}
+label{color:var(--az2);font-weight:700;font-size:13.5px;}
+input[type=checkbox], input[type=radio]{accent-color:var(--az2);}
+
+/* ---------- Botones ---------- */
+button{
+  border-radius:8px!important;font-weight:700;font-size:14px;cursor:pointer;
+  min-height:40px;transition:filter .15s, box-shadow .15s, background .15s;
+}
+button:hover:not(:disabled){filter:brightness(1.08);}
+button:active:not(:disabled){transform:scale(.98);}
+button:disabled{opacity:.5;cursor:not-allowed;}
+button:focus-visible{outline:3px solid #ffb300;outline-offset:2px;}
+
+/* ---------- Tablas ---------- */
+table{border-collapse:collapse;}
+thead th:not(.ficha *){background:var(--az2)!important;color:#fff!important;font-weight:700;}
+tbody tr:nth-child(even) td:not(.ficha *){background-color:#f7fafc;}
+tbody tr:hover td:not(.ficha *){background-color:#eef6fb;}
+td:not(.ficha *), th:not(.ficha *){border-color:#e3e9ee;}
+.table-wrap, .tabla-wrap, #tablaContainer{border-radius:10px;border:1px solid var(--borde);}
+
+/* ---------- Modales, avisos y carga ---------- */
+.modal-content, #modal, #modal .box, #confirmModal, #errorModal, #docenteModal, #secModal{
+  border-radius:12px!important;box-shadow:var(--sombra2)!important;
+}
+#toast, .toast{border-radius:8px!important;box-shadow:var(--sombra2)!important;font-weight:700;}
+.toast.ok, #toast.ok, .toast-ok{background:var(--ok)!important;}
+.toast.err, #toast.err, .toast-err{background:var(--err)!important;}
+
+/* ---------- Íconos de línea en tarjetas de menú ---------- */
+.mc-ico{flex:0 0 46px;width:46px;height:46px;border-radius:10px;background:#e9f2f7;color:var(--az2);
+  display:inline-flex;align-items:center;justify-content:center;font-size:22px;line-height:0;}
+.mc-ico svg{width:1.1em;height:1.1em;}
+.menu-card h3{display:flex!important;align-items:center;gap:12px;color:var(--az)!important;font-size:17px!important;}
+.menu-card{border-left:4px solid var(--az2)!important;padding:18px!important;}
+.menu-card:hover{transform:none!important;border-left-color:var(--cel)!important;box-shadow:var(--sombra2)!important;}
+.menu-card:hover .mc-ico{background:var(--az2);color:#fff;}
+
+@media (max-width:640px){
+  .inst-strip{font-size:10.5px;justify-content:center;padding:6px 12px;}
+  .inst-strip .f{display:none;}
+}
+@media print{ .inst-strip,.inst-footer{display:none!important;} }
+
+input, select, textarea, button{box-sizing:border-box;}
+.btn-primary, .btn-primary-action, .btn, .aceptar{background:var(--az2)!important;color:#fff!important;border:1px solid var(--az2)!important;}
+.btn-secondary-action, .btn-clean, .btn-secondary, .btn3, .btn-sec, .cancelar, .boton-secundario{
+  background:#fff!important;color:var(--az2)!important;border:1px solid var(--borde)!important;box-shadow:none!important;}
+.btn2{background:var(--cel)!important;color:#fff!important;border:1px solid var(--cel)!important;}
+.btn-delete, .btn-danger, .btnDanger{background:var(--err)!important;color:#fff!important;}
+.btn-ok, .btn-guardar, .boton-pdf{background:var(--ok)!important;color:#fff!important;}
+
+.siged-cab{display:flex;align-items:center;gap:14px;padding:14px 20px;border-radius:12px;margin-bottom:18px;border:1px solid var(--borde)!important;overflow:hidden;}
+.siged-cab img{width:48px;height:48px;object-fit:contain;border-radius:50%;border:1px solid var(--borde);padding:3px;background:#fff;}
+.siged-cab h1{margin:0!important;font-size:20px!important;color:var(--az)!important;}
+.siged-cab p{margin:2px 0 0!important;color:var(--txt2)!important;font-size:13.5px;}
+
+.app > .siged-cab{margin-bottom:18px;}
+.panel{border-color:var(--borde)!important;border-radius:12px!important;box-shadow:var(--sombra)!important;}
+.ficha-wrap{border:1px solid var(--borde);}
+.btn{border-radius:8px!important;}
+.btn-soft{background:#e9f2f7!important;color:var(--az2)!important;border:1px solid var(--borde)!important;}
+#btnGuardar{background:var(--ok)!important;border-color:var(--ok)!important;}
+.side-title{color:var(--az)!important;font-size:18px!important;}
+.side-sub{color:var(--txt2)!important;}
+.search-box{background:#f7fafc!important;border-color:var(--borde)!important;border-radius:10px!important;}
+.search-box h3{color:var(--az2)!important;}
+.status{border-radius:8px!important;}
+.modal{border-radius:12px!important;border-color:var(--borde)!important;}
+.modal-header{background:var(--az2)!important;border-bottom:3px solid var(--cel);}
+.modal-close{min-height:0!important;}
+.modal-btn.cancel{background:#fff!important;color:var(--az2)!important;border:1px solid var(--borde)!important;}
+.modal-btn.ok{background:var(--ok)!important;}
+.modal-kv{border-color:var(--borde)!important;background:#f7fafc!important;}
+/* ---------- Exportar PDF / Imprimir ---------- */
+.btn.btn-pdf{background:#fff!important;color:var(--err)!important;border:1px solid #e6b8b4!important;}
+.btn.btn-pdf:hover{background:#fdf1f0!important;}
+#printArea{display:none;}
+@media print{
+  @page{size:A4 portrait;margin:12mm 12mm 14mm;}
+  html,body{background:#fff!important;}
+  body > *:not(#printArea){display:none!important;}
+  #printArea{display:block!important;color:#000;font-family:'Lato',Arial,sans-serif;}
+  #printArea *{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  #printArea .p-cab{display:flex;align-items:center;gap:12px;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:10px;}
+  #printArea .p-cab img{width:58px;height:58px;object-fit:contain;}
+  #printArea .p-cab .t1{font-size:13px;font-weight:700;text-transform:uppercase;}
+  #printArea .p-cab .t2{font-size:11px;}
+  #printArea .p-cab .t3{font-size:16px;font-weight:800;margin-top:3px;letter-spacing:.3px;}
+  #printArea .p-cab .p-fecha{margin-left:auto;font-size:11px;text-align:right;}
+  #printArea .ficha{min-width:0!important;width:100%!important;}
+  #printArea .ficha td, #printArea .ficha th{font-size:11.5px!important;padding:3px 5px!important;color:#000!important;background:#fff!important;}
+  #printArea .ficha .section-box, #printArea .ficha .section-box-sm{height:auto!important;}
+  #printArea .pv{display:block;min-height:18px;font-size:12px;font-weight:400;text-transform:none;}
+  #printArea .pt{display:block;white-space:pre-wrap;padding:6px 8px;font-size:12px;line-height:1.3;min-height:68px;}
+  #printArea .section-box-sm .pt{min-height:52px;}
+  #printArea .ficha tr > td[style*="border:none"]{height:7px!important;padding:0!important;}
+  #printArea td.label .pv{display:inline;margin-left:4px;}
+  #printArea .pchk{display:inline-block;width:13px;height:13px;border:1.5px solid #000;vertical-align:middle;
+    text-align:center;line-height:11px;font-size:11px;font-weight:800;}
+  #printArea .p-firmas{display:flex;justify-content:space-between;gap:40px;margin-top:40px;}
+  #printArea .p-firmas div{flex:1;border-top:1px solid #000;padding-top:4px;text-align:center;font-size:11px;}
+  #printArea tr, #printArea .p-firmas{page-break-inside:avoid;}
+}
+</style>
+
+</head>
+<body>
+  <div class="app">
+    <div class="siged-cab"><img src="../img/escudo.png" alt="Escudo"><div><h1>Registro de entrevista de estudiantes</h1><p>Escuela Provincial N° 7733 · Bachiller en Informática · Puerto Madryn, Chubut</p></div></div>
+
+    <div class="layout">
+      <!-- FORMULARIO EXACTO TIPO FICHA -->
+      <section class="panel form-panel">
+        <div class="ficha-wrap">
+          <table class="ficha">
+            <colgroup>
+              <col style="width:16%">
+              <col style="width:24%">
+              <col style="width:18%">
+              <col style="width:42%">
+            </colgroup>
+
+            <tr>
+              <td colspan="4" class="label">
+                NOMBRE Y APELLIDO:
+                <input id="nombreApellidoCompleto" type="text" placeholder="APELLIDO, Nombres">
+              </td>
+            </tr>
+
+            <tr>
+              <td class="label">DNI:</td>
+              <td class="cell-pad"><input id="dni" type="text"></td>
+              <td class="label">N° DE LEGAJO:</td>
+              <td class="cell-pad"><input id="legajo" type="text"></td>
+            </tr>
+
+            <tr>
+              <td class="label">F. DE NAC.:</td>
+              <td class="cell-pad"><input id="fechaNacimiento" type="date"></td>
+              <td class="label">DOMICILIO:</td>
+              <td class="cell-pad"><input id="domicilio" type="text"></td>
+            </tr>
+
+            <tr><td colspan="4" style="border:none;height:16px;"></td></tr>
+
+            <tr>
+              <td class="label-center">TELÉFONOS</td>
+              <td colspan="3" style="padding:0;">
+                <table class="phones-table">
+                  <colgroup>
+                    <col style="width:16%">
+                    <col style="width:28%">
+                    <col style="width:28%">
+                    <col style="width:28%">
+                  </colgroup>
+                  <tr>
+                    <th></th>
+                    <th>NOMBRE</th>
+                    <th>TRABAJO</th>
+                    <th>CELULAR</th>
+                  </tr>
+                  <tr>
+                    <td class="small">MADRE</td>
+                    <td><input id="madreNombre" type="text"></td>
+                    <td><input id="madreTrabajo" type="text"></td>
+                    <td><input id="madreCelular" type="text"></td>
+                  </tr>
+                  <tr>
+                    <td class="small">PADRE</td>
+                    <td><input id="padreNombre" type="text"></td>
+                    <td><input id="padreTrabajo" type="text"></td>
+                    <td><input id="padreCelular" type="text"></td>
+                  </tr>
+                  <tr>
+                    <td class="small">ESTUDIANTE</td>
+                    <td><input id="nombres" type="text" placeholder="" readonly tabindex="-1" title="Se completa con el nombre de la ficha"></td>
+                    <td><input id="telefono" type="text"></td>
+                    <td><input id="estudianteCelular" type="text"></td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <tr><td colspan="4" style="border:none;height:18px;"></td></tr>
+
+            <tr>
+              <td class="label-center">GRUPO<br>CONVIVIENTE</td>
+              <td colspan="3" class="section-box"><textarea id="grupoConviviente"></textarea></td>
+            </tr>
+
+            <tr><td colspan="4" style="border:none;height:18px;"></td></tr>
+
+            <tr>
+              <td class="label-center">FAMILIA</td>
+              <td colspan="3" class="section-box"><textarea id="familia"></textarea></td>
+            </tr>
+
+            <tr><td colspan="4" style="border:none;height:18px;"></td></tr>
+
+            <tr>
+              <td class="label-center">TRAYECTORIA<br>ESCOLAR</td>
+              <td colspan="3" class="section-box-sm"><textarea id="trayectoriaEscolar"></textarea></td>
+            </tr>
+
+            <tr><td colspan="4" style="border:none;height:18px;"></td></tr>
+
+            <tr>
+              <td class="label-center">RECURSOS</td>
+              <td colspan="3" style="padding:0;">
+                <table class="resources-table">
+                  <colgroup>
+                    <col style="width:27%">
+                    <col style="width:6%">
+                    <col style="width:6%">
+                    <col style="width:22%">
+                    <col style="width:19.5%">
+                    <col style="width:19.5%">
+                  </colgroup>
+
+                  <tr>
+                    <th></th>
+                    <th>SI</th>
+                    <th>NO</th>
+                    <th colspan="3">DESCRIPCIÓN DE SU CARPETA</th>
+                  </tr>
+
+                  <tr>
+                    <td class="left">INTERNET</td>
+                    <td><input id="recursoInternetSi" type="checkbox"></td>
+                    <td><input id="recursoInternetNo" type="checkbox"></td>
+                    <td class="left">COMPLETA</td>
+                    <td><input id="carpetaCompleta" type="checkbox"></td>
+                    <td class="left">INCOMPLETA <input id="carpetaIncompleta" type="checkbox" style="margin-left:8px;"></td>
+                  </tr>
+
+                  <tr>
+                    <td class="left">CELULAR</td>
+                    <td><input id="recursoCelularSi" type="checkbox"></td>
+                    <td><input id="recursoCelularNo" type="checkbox"></td>
+                    <td class="left">PROLIJA</td>
+                    <td><input id="carpetaProlija" type="checkbox"></td>
+                    <td class="left">DESPROLIJA <input id="carpetaDesprolija" type="checkbox" style="margin-left:8px;"></td>
+                  </tr>
+
+                  <tr>
+                    <td class="left">COMPUTADORA</td>
+                    <td><input id="recursoComputadoraSi" type="checkbox"></td>
+                    <td><input id="recursoComputadoraNo" type="checkbox"></td>
+                    <td class="left">ORGANIZADA</td>
+                    <td><input id="carpetaOrganizada" type="checkbox"></td>
+                    <td class="left">DESORGANIZADA <input id="carpetaDesorganizada" type="checkbox" style="margin-left:8px;"></td>
+                  </tr>
+
+                  <tr>
+                    <td class="left">CARPETA</td>
+                    <td><input id="recursoCarpetaSi" type="checkbox"></td>
+                    <td><input id="recursoCarpetaNo" type="checkbox"></td>
+                    <td class="left">L. CURSIVA</td>
+                    <td><input id="letraCursiva" type="checkbox"></td>
+                    <td class="left">L. IMPRENTA <input id="letraImprenta" type="checkbox" style="margin-left:8px;"></td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <tr><td colspan="4" style="border:none;height:18px;"></td></tr>
+
+            <tr>
+              <td class="label-center">PREVIAS</td>
+              <td colspan="3" class="section-box-sm"><textarea id="previasDetalle"></textarea></td>
+            </tr>
+
+            <tr><td colspan="4" style="border:none;height:18px;"></td></tr>
+
+            <tr>
+              <td class="label-center">INFORMACIÓN<br>RELEVANTE (CUD,<br>ACOMPAÑANTE, MAI,<br>ETC.)</td>
+              <td colspan="3" class="section-box"><textarea id="infoRelevante"></textarea></td>
+            </tr>
+
+            <tr><td colspan="4" style="border:none;height:16px;"></td></tr>
+
+            <tr>
+              <td class="label">OBSERVACIONES</td>
+              <td colspan="3" class="section-box-sm"><textarea id="observaciones"></textarea></td>
+            </tr>
+          </table>
+        </div>
+
+        <div class="toolbar">
+          <button class="btn btn-soft" id="btnRecargar" type="button">Recargar</button>
+          <button class="btn btn-secondary" id="btnLimpiar" type="button">Limpiar</button>
+          <button class="btn btn-primary" id="btnGuardar" type="button">Guardar / Actualizar</button>
+          <button class="btn btn-pdf" id="btnPdf" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>Exportar PDF / Imprimir
+          </button>
+        </div>
+
+        <div id="statusForm" class="status"></div>
+      </section>
+
+      <!-- ÚNICO PANEL DERECHO -->
+      <aside class="panel side-panel">
+        <h2 class="side-title">Búsqueda</h2>
+        <p class="side-sub">
+          Buscar registro existente y cargarlo en la ficha actual.
+        </p>
+
+        <div class="search-box">
+          <h3>Buscar por DNI</h3>
+          <input id="buscarDni" type="text" placeholder="Ingresar DNI">
+          <button class="btn btn-primary" id="btnBuscarDni" type="button">Buscar por DNI</button>
+        </div>
+
+        <div class="search-box">
+          <h3>Buscar por Legajo</h3>
+          <input id="buscarLegajo" type="text" placeholder="Ingresar legajo">
+          <button class="btn btn-primary" id="btnBuscarLegajo" type="button">Buscar por legajo</button>
+        </div>
+
+        <div id="statusBusqueda" class="status"></div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- MODAL -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <span id="modalTitle">Confirmación</span>
+        <button class="modal-close" id="modalClose" type="button">×</button>
+      </div>
+
+      <div class="modal-body">
+        <div id="modalMessage">¿Desea continuar?</div>
+        <div class="modal-kv" id="modalKv"></div>
+
+        <div class="modal-loading" id="modalLoading">
+          <span class="modal-dot"></span>
+          <span>Procesando...</span>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="modal-btn cancel" id="modalCancel" type="button">Cancelar</button>
+        <button class="modal-btn ok" id="modalOk" type="button">Aceptar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let CURRENT_ROW = null;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      bindUI();
+      initApp();
+      bindExclusiveChecks();
+      bindEnter('buscarDni', buscarPorDni);
+      bindEnter('buscarLegajo', buscarPorLegajo);
+      document.getElementById('nombreApellidoCompleto').addEventListener('input', () => {
+        setVal('nombres', splitApellidoNombre(gv('nombreApellidoCompleto')).nombres);
+      });
+    });
+
+    function bindUI(){
+      document.getElementById('btnGuardar').addEventListener('click', confirmarGuardar);
+      document.getElementById('btnLimpiar').addEventListener('click', limpiarFormulario);
+      document.getElementById('btnRecargar').addEventListener('click', initApp);
+      document.getElementById('btnBuscarDni').addEventListener('click', buscarPorDni);
+      document.getElementById('btnBuscarLegajo').addEventListener('click', buscarPorLegajo);
+      document.getElementById('btnPdf').addEventListener('click', exportarPdf);
+
+      document.getElementById('modalClose').addEventListener('click', closeModal);
+      document.getElementById('modalCancel').addEventListener('click', closeModal);
+    }
+
+    /* ===== Exportar PDF / Imprimir: copia la ficha con los valores como texto ===== */
+    function exportarPdf(){
+      const nombre = gv('nombreApellidoCompleto');
+      if (!nombre && !gv('dni')){
+        setStatus('statusForm', 'warn', 'Cargá o buscá un estudiante antes de exportar.');
+        return;
+      }
+
+      const ficha = document.querySelector('.ficha').cloneNode(true);
+
+      ficha.querySelectorAll('input[type="checkbox"]').forEach(el => {
+        const src = document.getElementById(el.id);
+        const s = document.createElement('span');
+        s.className = 'pchk';
+        s.textContent = (src && src.checked) ? '✕' : '';
+        el.replaceWith(s);
+      });
+
+      ficha.querySelectorAll('input').forEach(el => {
+        const src = document.getElementById(el.id);
+        let v = src ? src.value : '';
+        if (el.type === 'date' && v){
+          const [y, m, d] = v.split('-');
+          v = `${d}/${m}/${y}`;
+        }
+        const s = document.createElement('span');
+        s.className = 'pv';
+        s.textContent = v;
+        el.replaceWith(s);
+      });
+
+      ficha.querySelectorAll('textarea').forEach(el => {
+        const src = document.getElementById(el.id);
+        const d = document.createElement('div');
+        d.className = 'pt';
+        d.textContent = src ? src.value : '';
+        el.replaceWith(d);
+      });
+
+      ficha.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+
+      const hoy = new Date().toLocaleDateString('es-AR', { day:'2-digit', month:'2-digit', year:'numeric' });
+
+      let area = document.getElementById('printArea');
+      if (!area){
+        area = document.createElement('div');
+        area.id = 'printArea';
+        document.body.appendChild(area);
+      }
+      area.innerHTML = `
+        <div class="p-cab">
+          <img src="../img/escudo.png" alt="Escudo">
+          <div>
+            <div class="t1">Escuela Provincial N° 7733 · Bachiller en Informática</div>
+            <div class="t2">Puerto Madryn · Chubut</div>
+            <div class="t3">ENTREVISTA DE ESTUDIANTES</div>
+          </div>
+          <div class="p-fecha">Fecha: ${escapeHtml(hoy)}</div>
+        </div>`;
+      area.appendChild(ficha);
+      area.insertAdjacentHTML('beforeend', `
+        <div class="p-firmas">
+          <div>Firma y aclaración del entrevistador</div>
+          <div>Firma y aclaración del adulto responsable</div>
+        </div>`);
+
+      // Nombre sugerido del archivo PDF
+      const tituloPrevio = document.title;
+      const partes = ['Entrevista', nombre.replace(/,/g, ''), gv('dni') ? 'DNI ' + gv('dni') : ''].filter(Boolean);
+      document.title = partes.join(' - ');
+
+      const restaurar = () => { document.title = tituloPrevio; window.removeEventListener('afterprint', restaurar); };
+      window.addEventListener('afterprint', restaurar);
+
+      // Espera a que cargue el escudo antes de abrir el diálogo
+      const img = area.querySelector('img');
+      const imprimir = () => setTimeout(() => window.print(), 50);
+      if (img && !img.complete){
+        img.onload = imprimir;
+        img.onerror = imprimir;
+        setTimeout(() => { if (!img.complete) imprimir(); }, 1500);
+      } else {
+        imprimir();
+      }
+    }
+
+    function bindEnter(id, fn){
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('keydown', ev => { if (ev.key === 'Enter'){ ev.preventDefault(); fn(); } });
+    }
+
+    function bindExclusiveChecks(){
+      bindYesNoPair('recursoInternetSi', 'recursoInternetNo');
+      bindYesNoPair('recursoCelularSi', 'recursoCelularNo');
+      bindYesNoPair('recursoComputadoraSi', 'recursoComputadoraNo');
+      bindYesNoPair('recursoCarpetaSi', 'recursoCarpetaNo');
+    }
+
+    function bindYesNoPair(idSi, idNo){
+      const si = document.getElementById(idSi);
+      const no = document.getElementById(idNo);
+      if (!si || !no) return;
+
+      si.addEventListener('change', () => {
+        if (si.checked) no.checked = false;
+      });
+
+      no.addEventListener('change', () => {
+        if (no.checked) si.checked = false;
+      });
+    }
+
+    function initApp(){
+      setStatus('statusForm', 'info', 'Inicializando aplicación...');
+      google.script.run
+        .withSuccessHandler(res => {
+          if (!res || !res.ok) {
+            setStatus('statusForm', 'err', (res && res.error) || 'No se pudo inicializar.');
+            return;
+          }
+          clearStatus('statusForm');
+        })
+        .withFailureHandler(err => {
+          setStatus('statusForm', 'err', parseErr(err));
+        })
+        .apiInit();
+    }
+
+    function confirmarGuardar(){
+      const p = collectPayload();
+
+      const faltan = [];
+      if (!p.apellidos || !p.nombres) faltan.push('Nombre y apellido (escribilo como "APELLIDO, Nombres")');
+      if (!p.dni) faltan.push('DNI');
+      if (faltan.length){
+        setStatus('statusForm', 'warn', 'Completá: ' + faltan.join(' · '));
+        return;
+      }
+
+      const resumen = [
+        `DNI: ${p.dni || '-'}`,
+        `Legajo: ${p.legajo || '-'}`,
+        `Nombre y apellido: ${p.apellidos || '-'}${p.nombres ? ', ' + p.nombres : ''}`
+      ].join('\n');
+
+      openModal({
+        title: 'Confirmar guardado',
+        message: 'Se guardará o actualizará la información en la hoja "Estudiantes".',
+        kv: resumen,
+        onOk: guardarRegistro
+      });
+    }
+
+    function guardarRegistro(){
+      const payload = collectPayload();
+      if (CURRENT_ROW) payload.rowNumber = CURRENT_ROW;
+      toggleModalLoading(true);
+
+      google.script.run
+        .withSuccessHandler(res => {
+          toggleModalLoading(false);
+          closeModal();
+
+          if (!res || !res.ok) {
+            setStatus('statusForm', 'err', (res && res.error) || 'No se pudo guardar.');
+            return;
+          }
+
+          CURRENT_ROW = res.rowNumber || null;
+          setStatus('statusForm', 'ok', `${res.message}\nFila: ${res.rowNumber}`);
+        })
+        .withFailureHandler(err => {
+          toggleModalLoading(false);
+          closeModal();
+          setStatus('statusForm', 'err', parseErr(err));
+        })
+        .apiGuardar(payload);
+    }
+
+    function buscarPorDni(){
+      const dni = document.getElementById('buscarDni').value.trim();
+      if (!dni){
+        setStatus('statusBusqueda', 'warn', 'Ingresá un DNI.');
+        return;
+      }
+
+      setStatus('statusBusqueda', 'info', 'Buscando...');
+      google.script.run
+        .withSuccessHandler(res => {
+          if (!res || !res.ok){
+            setStatus('statusBusqueda', 'err', (res && res.error) || 'No se pudo leer el registro. Revisá que esté publicada la última versión del Code.gs.');
+            return;
+          }
+
+          if (!res.found){
+            setStatus('statusBusqueda', 'warn', res.message || 'No encontrado.');
+            return;
+          }
+
+          loadDataToForm(res.data);
+          CURRENT_ROW = res.rowNumber;
+          clearStatus('statusForm');
+          setStatus('statusBusqueda', 'ok', `Registro encontrado en fila ${res.rowNumber}: ${[res.data['APELLIDOS'], res.data['NOMBRES']].filter(Boolean).join(', ')}.`);
+        })
+        .withFailureHandler(err => {
+          setStatus('statusBusqueda', 'err', parseErr(err));
+        })
+        .apiBuscarPorDni(dni);
+    }
+
+    function buscarPorLegajo(){
+      const legajo = document.getElementById('buscarLegajo').value.trim();
+      if (!legajo){
+        setStatus('statusBusqueda', 'warn', 'Ingresá un legajo.');
+        return;
+      }
+
+      setStatus('statusBusqueda', 'info', 'Buscando...');
+      google.script.run
+        .withSuccessHandler(res => {
+          if (!res || !res.ok){
+            setStatus('statusBusqueda', 'err', (res && res.error) || 'No se pudo leer el registro. Revisá que esté publicada la última versión del Code.gs.');
+            return;
+          }
+
+          if (!res.found){
+            setStatus('statusBusqueda', 'warn', res.message || 'No encontrado.');
+            return;
+          }
+
+          loadDataToForm(res.data);
+          CURRENT_ROW = res.rowNumber;
+          clearStatus('statusForm');
+          setStatus('statusBusqueda', 'ok', `Registro encontrado en fila ${res.rowNumber}: ${[res.data['APELLIDOS'], res.data['NOMBRES']].filter(Boolean).join(', ')}.`);
+        })
+        .withFailureHandler(err => {
+          setStatus('statusBusqueda', 'err', parseErr(err));
+        })
+        .apiBuscarPorLegajo(legajo);
+    }
+
+    function limpiarFormulario(){
+      CURRENT_ROW = null;
+
+      [
+        'nombreApellidoCompleto','dni','legajo','fechaNacimiento','domicilio',
+        'madreNombre','madreTrabajo','madreCelular',
+        'padreNombre','padreTrabajo','padreCelular',
+        'nombres','telefono','estudianteCelular',
+        'grupoConviviente','familia','trayectoriaEscolar',
+        'previasDetalle','infoRelevante','observaciones'
+      ].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+
+      [
+        'recursoInternetSi','recursoInternetNo',
+        'recursoCelularSi','recursoCelularNo',
+        'recursoComputadoraSi','recursoComputadoraNo',
+        'recursoCarpetaSi','recursoCarpetaNo',
+        'carpetaCompleta','carpetaIncompleta','carpetaProlija','carpetaDesprolija',
+        'carpetaOrganizada','carpetaDesorganizada','letraCursiva','letraImprenta'
+      ].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.checked = false;
+      });
+
+      clearStatus('statusForm');
+      clearStatus('statusBusqueda');
+      setVal('buscarDni', '');
+      setVal('buscarLegajo', '');
+      setStatus('statusForm', 'ok', 'Formulario limpio.');
+    }
+
+    function collectPayload(){
+      const nombreCompleto = gv('nombreApellidoCompleto');
+      const partes = splitApellidoNombre(nombreCompleto);
+
+      return {
+        legajo: gv('legajo'),
+        dni: gv('dni'),
+        fechaNacimiento: gv('fechaNacimiento'),
+        domicilio: gv('domicilio'),
+
+        apellidos: partes.apellidos,
+        nombres: partes.nombres,
+
+        madreNombre: gv('madreNombre'),
+        madreTrabajo: gv('madreTrabajo'),
+        madreCelular: gv('madreCelular'),
+
+        padreNombre: gv('padreNombre'),
+        padreTrabajo: gv('padreTrabajo'),
+        padreCelular: gv('padreCelular'),
+
+        telefono: gv('telefono'),
+        estudianteCelular: gv('estudianteCelular'),
+
+        grupoConviviente: gv('grupoConviviente'),
+        familia: gv('familia'),
+        trayectoriaEscolar: gv('trayectoriaEscolar'),
+        previasDetalle: gv('previasDetalle'),
+        infoRelevante: gv('infoRelevante'),
+        observaciones: gv('observaciones'),
+
+        recursoInternet: yesNoFromPair('recursoInternetSi', 'recursoInternetNo'),
+        recursoCelular: yesNoFromPair('recursoCelularSi', 'recursoCelularNo'),
+        recursoComputadora: yesNoFromPair('recursoComputadoraSi', 'recursoComputadoraNo'),
+        recursoCarpeta: yesNoFromPair('recursoCarpetaSi', 'recursoCarpetaNo'),
+
+        carpetaCompleta: gc('carpetaCompleta'),
+        carpetaIncompleta: gc('carpetaIncompleta'),
+        carpetaProlija: gc('carpetaProlija'),
+        carpetaDesprolija: gc('carpetaDesprolija'),
+        carpetaOrganizada: gc('carpetaOrganizada'),
+        carpetaDesorganizada: gc('carpetaDesorganizada'),
+        letraCursiva: gc('letraCursiva'),
+        letraImprenta: gc('letraImprenta')
+
+        // Solo se envían los campos de esta ficha: el resto de la matrícula no se modifica
+      };
+    }
+
+    function loadDataToForm(d){
+      const apellido = String(d['APELLIDOS'] || '').trim();
+      const nombre = String(d['NOMBRES'] || '').trim();
+      setVal('nombreApellidoCompleto', [apellido, nombre].filter(Boolean).join(', '));
+
+      setVal('dni', d['DNI']);
+      setVal('legajo', d['LEGAJO']);
+      setDateVal('fechaNacimiento', d['FECHA DE NACIMIENTO']);
+      setVal('domicilio', d['DOMICILIO']);
+
+      setVal('madreNombre', d['APELLIDO y NOMBRE MADRE/TUTORA']);
+      setVal('madreCelular', d['TEL MADRE']);
+      setVal('madreTrabajo', d['ENTREVISTA - TEL MADRE TRABAJO']);
+
+      setVal('padreNombre', d['APELLIDO y NOMBRE PADRE/TUTOR']);
+      setVal('padreCelular', d['TEL PADRE']);
+      setVal('padreTrabajo', d['ENTREVISTA - TEL PADRE TRABAJO']);
+
+      setVal('nombres', d['NOMBRES']);
+      setVal('telefono', d['TELEFONO']);
+      setVal('estudianteCelular', d['ENTREVISTA - TEL ESTUDIANTE']);
+
+      setVal('grupoConviviente', d['ENTREVISTA - GRUPO CONVIVIENTE']);
+      setVal('familia', d['ENTREVISTA - FAMILIA']);
+      setVal('trayectoriaEscolar', d['ENTREVISTA - TRAYECTORIA ESCOLAR']);
+      setVal('previasDetalle', d['ENTREVISTA - PREVIAS DETALLE']);
+      setVal('infoRelevante', d['ENTREVISTA - INFO RELEVANTE']);
+      setVal('observaciones', limpiarObservacionesTest_(d['OBSERVACIONES']));
+
+      setPairFromYesNo('recursoInternetSi', 'recursoInternetNo', d['ENTREVISTA - RECURSOS - INTERNET']);
+      setPairFromYesNo('recursoCelularSi', 'recursoCelularNo', d['ENTREVISTA - RECURSOS - CELULAR']);
+      setPairFromYesNo('recursoComputadoraSi', 'recursoComputadoraNo', d['ENTREVISTA - RECURSOS - COMPUTADORA']);
+      setPairFromYesNo('recursoCarpetaSi', 'recursoCarpetaNo', d['ENTREVISTA - RECURSOS - CARPETA']);
+
+      setCheck('carpetaCompleta', d['ENTREVISTA - CARPETA - COMPLETA']);
+      setCheck('carpetaIncompleta', d['ENTREVISTA - CARPETA - INCOMPLETA']);
+      setCheck('carpetaProlija', d['ENTREVISTA - CARPETA - PROLIJA']);
+      setCheck('carpetaDesprolija', d['ENTREVISTA - CARPETA - DESPROLIJA']);
+      setCheck('carpetaOrganizada', d['ENTREVISTA - CARPETA - ORGANIZADA']);
+      setCheck('carpetaDesorganizada', d['ENTREVISTA - CARPETA - DESORGANIZADA']);
+      setCheck('letraCursiva', d['ENTREVISTA - LETRA - CURSIVA']);
+      setCheck('letraImprenta', d['ENTREVISTA - LETRA - IMPRENTA']);
+    }
+
+    function splitApellidoNombre(texto){
+      const s = String(texto || '').trim();
+      if (!s) return { apellidos:'', nombres:'' };
+
+      if (s.includes(',')){
+        const parts = s.split(',');
+        return {
+          apellidos: (parts[0] || '').trim(),
+          nombres: parts.slice(1).join(',').trim()
+        };
+      }
+
+      const arr = s.split(/\s+/);
+      if (arr.length === 1){
+        return { apellidos: s, nombres:'' };
+      }
+
+      const mitad = Math.ceil(arr.length / 2);
+      return {
+        apellidos: arr.slice(0, mitad).join(' ').trim(),
+        nombres: arr.slice(mitad).join(' ').trim()
+      };
+    }
+
+    function yesNoFromPair(idSi, idNo){
+      const si = document.getElementById(idSi);
+      const no = document.getElementById(idNo);
+      if (si && si.checked) return 'SÍ';
+      if (no && no.checked) return 'NO';
+      return '';
+    }
+
+    function setPairFromYesNo(idSi, idNo, value){
+      const s = String(value || '').trim().toUpperCase();
+      const si = document.getElementById(idSi);
+      const no = document.getElementById(idNo);
+      if (!si || !no) return;
+
+      si.checked = ['SI','SÍ','TRUE','1','X'].includes(s);
+      no.checked = ['NO','FALSE','0'].includes(s);
+    }
+
+    function gv(id){
+      const el = document.getElementById(id);
+      return el ? el.value.trim() : '';
+    }
+
+    function gc(id){
+      const el = document.getElementById(id);
+      return !!(el && el.checked);
+    }
+
+    function setVal(id, v){
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.value = (v == null ? '' : String(v));
+    }
+
+    function setCheck(id, v){
+      const el = document.getElementById(id);
+      if (!el) return;
+      const s = String(v == null ? '' : v).trim().toUpperCase();
+      el.checked = ['SI','SÍ','TRUE','1','X','CHECK'].includes(s);
+    }
+
+    function setDateVal(id, v){
+      const el = document.getElementById(id);
+      if (!el) return;
+
+      const s = String(v || '').trim();
+      if (!s){
+        el.value = '';
+        return;
+      }
+
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)){
+        el.value = s;
+        return;
+      }
+
+      const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (m){
+        el.value = `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+        return;
+      }
+
+      el.value = '';
+    }
+
+    function setStatus(id, type, msg){
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.className = `status ${type}`;
+      el.textContent = msg || '';
+    }
+
+    function clearStatus(id){
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.className = 'status';
+      el.textContent = '';
+    }
+
+    function parseErr(err){
+      if (!err) return 'Error desconocido.';
+      if (typeof err === 'string') return err;
+      if (err.message) return err.message;
+      try { return JSON.stringify(err); } catch(e){ return String(err); }
+    }
+    
+    function limpiarObservacionesTest_(texto){
+  let s = String(texto || '');
+
+  // Elimina patrones tipo:
+  // TEST actualización 2026-03-09T16:53:50.968Z
+  // TEST actualizacion 2026-03-09T16:53:50.968Z
+  s = s.replace(/TEST\s+actualizaci[oó]n\s+\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z?/gi, '');
+
+  // Elimina líneas que empiecen con TEST actualización...
+  s = s.replace(/^\s*TEST\s+actualizaci[oó]n.*$/gim, '');
+
+  // Limpieza de saltos extra
+  s = s
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/^[ \t]+\n/gm, '\n')
+    .trim();
+
+  return s;
+}
+    function escapeHtml(str){
+      return String(str == null ? '' : str)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    function openModal({title='Confirmación', message='¿Desea continuar?', kv='', onOk=null} = {}){
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalMessage').textContent = message;
+      document.getElementById('modalKv').innerHTML = kv ? `<b>Resumen</b><br>${escapeHtml(kv).replace(/\n/g, '<br>')}` : '';
+      document.getElementById('modalOverlay').style.display = 'flex';
+      toggleModalLoading(false);
+
+      const okBtn = document.getElementById('modalOk');
+      okBtn.onclick = () => {
+        if (typeof onOk === 'function') onOk();
+      };
+    }
+
+    function closeModal(){
+      document.getElementById('modalOverlay').style.display = 'none';
+      toggleModalLoading(false);
+    }
+
+    function toggleModalLoading(show){
+      document.getElementById('modalLoading').style.display = show ? 'flex' : 'none';
+      document.getElementById('modalOk').disabled = !!show;
+      document.getElementById('modalCancel').disabled = !!show;
+    }
+  </script>
+
+<!-- ===================== TEMA INSTITUCIONAL SIGED: franja, pie e íconos ===================== -->
+<script>
+(function(){
+  var P = {
+    teacher:'<rect x="2" y="3" width="20" height="13" rx="1"/><path d="M8 21l4-5 4 5M7 8h6M7 11h4"/>',
+    cap:'<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5M22 10v6"/>',
+    userplus:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>',
+    folder:'<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
+    clipboard:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M8 12h8M8 16h5"/>'
+  };
+  function svg(n){
+    return '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (P[n] || P.clipboard) + '</svg>';
+  }
+  function icono(t){
+    t = String(t || "").toLowerCase();
+    if (/nuevo/.test(t)) return "userplus";
+    if (/docente|profesor/.test(t)) return "teacher";
+    if (/documenta/.test(t)) return "folder";
+    if (/estudiante|alumno/.test(t)) return "cap";
+    return "clipboard";
+  }
+  /* Tarjetas de menú: el emoji del título pasa a ícono de línea */
+  function iconosMenu(){
+    document.querySelectorAll(".menu-card h3").forEach(function(h){
+      if (h.querySelector(".mc-ico")) return;
+      var n = Array.prototype.find.call(h.childNodes, function(x){ return x.nodeType === 3 && x.textContent.trim(); });
+      if (n){
+        try{ n.textContent = n.textContent.replace(/^\s*(?:\p{Extended_Pictographic}|️|‍|\s)+/u, ""); }catch(e){}
+      }
+      var s = document.createElement("span");
+      s.className = "mc-ico";
+      s.innerHTML = svg(icono(h.textContent));
+      h.insertBefore(s, h.firstChild);
+    });
+  }
+  function fecha(){
+    try{
+      var t = new Date().toLocaleDateString("es-AR", { weekday:"long", day:"numeric", month:"long", year:"numeric" });
+      return t.charAt(0).toUpperCase() + t.slice(1);
+    }catch(e){ return ""; }
+  }
+  function iniciar(){
+    if (!document.querySelector(".inst-strip")){
+      var f = document.createElement("div");
+      f.className = "inst-strip";
+      f.innerHTML = '<span>Provincia del Chubut · Ministerio de Educación</span><span class="f">' + fecha() + '</span>';
+      document.body.insertBefore(f, document.body.firstChild);
+
+      var pie = document.createElement("footer");
+      pie.className = "inst-footer";
+      pie.innerHTML = "<b>SIGED®</b> · Escuela Provincial N° 7733 · Puerto Madryn, Chubut";
+      var destino = document.getElementById("contenido") || document.getElementById("appContainer") || document.body;
+      destino.appendChild(pie);
+    }
+    iconosMenu();
+    if (window.MutationObserver){
+      var tmr = null;
+      new MutationObserver(function(){ clearTimeout(tmr); tmr = setTimeout(iconosMenu, 60); })
+        .observe(document.body, { childList:true, subtree:true });
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
+  else iniciar();
+})();
+</script>
+
+<script>SIGEDApp.arrancar("");</script>
+</body>
+</html>

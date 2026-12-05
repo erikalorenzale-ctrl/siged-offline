@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SIGED® App · Escuela Provincial N° 7733</title>
+<meta name="theme-color" content="#15374b">
+<meta name="description" content="SIGED® App: asistencia, libro de temas, calificaciones, fichas y registros, también sin conexión.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SIGED">
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<div class="inst-strip">
+  <span>Provincia del Chubut · Ministerio de Educación</span>
+  <span class="f" id="hoy"></span>
+</div>
+
+<!-- ======================= INGRESO ======================= -->
+<section id="vLogin" class="vista" hidden>
+  <div class="login-card">
+    <div class="login-cab">
+      <img src="img/escudo-256.png" alt="Escudo de la Escuela Provincial N° 7733" class="login-logo escudo">
+      <div>
+        <h1>SIGED® App</h1>
+        <p id="loginEscuela">Escuela Provincial N° 7733 · Puerto Madryn</p>
+      </div>
+    </div>
+    <form class="login-body" id="formLogin" autocomplete="on">
+      <div id="loginAviso" class="aviso info" hidden></div>
+      <label for="lgUsuario">Usuario o correo</label>
+      <input id="lgUsuario" name="username" autocomplete="username" required>
+      <label for="lgClave">Contraseña</label>
+      <div class="campo-clave">
+        <input id="lgClave" name="password" type="password" autocomplete="current-password" required>
+        <button type="button" class="ojo" id="lgOjo" aria-label="Mostrar contraseña"></button>
+      </div>
+      <button type="submit" class="btn btn-prim btn-bloque" id="lgEntrar">Ingresar</button>
+      <button type="button" class="btn btn-sec btn-bloque" id="lgOffline" hidden></button>
+      <div id="loginMsg" class="msg" role="status"></div>
+      <div class="login-pie">
+        <button type="button" class="link" id="lgConfig">Configuración</button>
+        <span class="punto">·</span>
+        <button type="button" class="link" id="lgInstalar" hidden>Instalar app</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- ======================= INICIO ======================= -->
+<section id="vInicio" class="vista" hidden>
+  <header class="app-cab">
+    <img src="img/escudo-256.png" alt="Escudo de la Escuela Provincial N° 7733" class="cab-logo escudo">
+    <div class="cab-txt">
+      <h1>SIGED® App</h1>
+      <p id="cabUsuario"></p>
+    </div>
+    <div class="cab-acc">
+      <span class="estado" id="estadoRed"><i></i><b>—</b></span>
+      <button class="btn btn-icono" id="btnCola" title="Cambios pendientes de envío">
+        <span data-ico="nube"></span><span class="num" id="numCola" hidden>0</span>
+      </button>
+      <button class="btn btn-icono" id="btnMenu" title="Opciones"><span data-ico="menu"></span></button>
+    </div>
+  </header>
+
+  <main class="inicio">
+    <div id="avisoOffline" class="aviso warn" hidden>
+      <span data-ico="nube-off"></span>
+      <span>Estás trabajando <b>sin conexión</b>. Podés consultar lo que ya descargaste y cargar datos: se envían solos cuando vuelva internet.</span>
+    </div>
+    <div id="avisoInstalar" class="aviso info" hidden>
+      <span data-ico="descarga"></span>
+      <span>Instalá SIGED en este equipo para abrirlo como una aplicación y usarlo sin conexión.</span>
+      <button class="btn btn-prim btn-chico" id="btnInstalarInicio">Instalar</button>
+    </div>
+    <div id="grupos"></div>
+    <p class="nota-offline">
+      <span data-ico="info"></span>
+      Para tener datos sin conexión, abrí cada curso o pantalla al menos una vez con internet: la app guarda lo que ves.
+    </p>
+  </main>
+</section>
+
+<!-- ======================= MÓDULO ======================= -->
+<section id="vModulo" class="vista" hidden>
+  <div class="mod-barra">
+    <button class="btn btn-sec btn-chico" id="btnVolver"><span data-ico="volver"></span>Inicio</button>
+    <div class="mod-titulo"><b id="modTitulo"></b><small id="modSub"></small></div>
+    <span class="estado chico" id="estadoRed2"><i></i><b>—</b></span>
+  </div>
+  <iframe id="modFrame" title="Módulo" src="about:blank"></iframe>
+</section>
+
+<footer class="inst-footer" id="pie"><b>SIGED®</b> · Escuela Provincial N° 7733 · Puerto Madryn, Chubut</footer>
+
+<!-- ======================= MENÚ OPCIONES ======================= -->
+<div class="menu-flot" id="menuFlot" hidden>
+  <button data-acc="sync"><span data-ico="sync"></span>Sincronizar ahora</button>
+  <button data-acc="cola"><span data-ico="nube"></span>Cambios pendientes</button>
+  <button data-acc="instalar" id="mnInstalar" hidden><span data-ico="descarga"></span>Instalar app</button>
+  <button data-acc="config"><span data-ico="config"></span>Configuración</button>
+  <button data-acc="salir" class="rojo"><span data-ico="salir"></span>Cerrar sesión</button>
+</div>
+
+<!-- ======================= MODAL ======================= -->
+<div class="modal-fondo" id="modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mdTitulo">
+    <div class="modal-cab"><b id="mdTitulo"></b><button class="cerrar" id="mdCerrar" aria-label="Cerrar">×</button></div>
+    <div class="modal-cuerpo" id="mdCuerpo"></div>
+    <div class="modal-pie" id="mdPie"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="js/config.js"></script>
+<script src="js/db.js"></script>
+<script src="js/core.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

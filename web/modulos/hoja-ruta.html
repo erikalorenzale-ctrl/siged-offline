@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script src="../js/config.js"></script><script src="../js/db.js"></script><script src="../js/core.js"></script><script src="../js/shim.js"></script><script>SIGEDApp.modulo("hojaRuta");</script>
+
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" rel="stylesheet">
+<title>SIGED 7733 | Hoja de ruta de estudiantes</title>
+
+<style>
+/*==========================================================
+ SIGED 7733 - HOJA DE RUTA
+==========================================================*/
+:root{
+  --c1:#1E4A63;
+  --c2:#009CD9;
+  --ok:#0A7D4F;
+  --warn:#D18A00;
+  --err:#B71C1C;
+  --bg:#F4FAFA;
+  --card:#FFFFFF;
+  --line:#CFE6EA;
+  --lineSoft:#EEF6F6;
+  --text:#103F3F;
+  --textSoft:#5F6B73;
+  --shadow:0 10px 28px rgba(0,0,0,.12);
+  --wEst:260px;
+  --wLeg:90px;
+}
+
+*{ margin:0; padding:0; box-sizing:border-box; }
+html,body{ width:100%; min-height:100%; }
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Lato', Arial, Helvetica, sans-serif;
+  font-size:14px;
+  line-height:1.35;
+}
+
+/* CONTENEDOR */
+.hr-wrapper{ width:100%; max-width:1150px; margin:auto; padding:24px; }
+.hr-title{ font-size:28px; font-weight:700; color:var(--c1); margin-bottom:6px; }
+.hr-sub{ color:var(--textSoft); margin-bottom:22px; }
+
+/* CARD */
+.card{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:18px;
+  box-shadow:var(--shadow);
+  padding:20px;
+}
+
+/* FORMULARIO */
+.linea-campos{ display:grid; gap:18px; }
+.linea-campos-3{ grid-template-columns:180px 1fr 1fr; align-items:end; }
+.form-field{ display:flex; flex-direction:column; gap:6px; }
+.form-field label{ font-size:13px; font-weight:700; color:var(--c1); }
+.form-field input,
+.form-field select{
+  width:100%;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:#FFF;
+  color:var(--text);
+  padding:11px 14px;
+  font-size:14px;
+  outline:none;
+}
+.form-field input[readonly]{ background:#F6FAFB; }
+.form-field input:focus,
+.form-field select:focus{
+  border-color:var(--c2);
+  box-shadow:0 0 0 3px rgba(0,156,217,.12);
+}
+
+/* BOTONES */
+.actions{ display:flex; gap:14px; flex-wrap:nowrap; margin-top:18px; }
+.actions .btn{ flex:1; min-width:180px; text-align:center; }
+.btn{
+  border:none;
+  cursor:pointer;
+  padding:12px 22px;
+  border-radius:14px;
+  font-size:14px;
+  font-weight:700;
+  transition:filter .15s;
+}
+.btn:disabled{ opacity:.55; cursor:not-allowed; }
+.btn-primary{ background:var(--c1); color:#FFF; }
+.btn-primary:hover:not(:disabled){ background:#16394D; }
+.btn-success{ background:var(--ok); color:#FFF; }
+.btn-success:hover:not(:disabled){ filter:brightness(.92); }
+.btn-secondary{ background:#E0E7EA; color:var(--c1); }
+.btn-secondary:hover:not(:disabled){ filter:brightness(.96); }
+
+.estado-cambios{
+  margin-top:10px;
+  min-height:18px;
+  font-size:13px;
+  color:var(--warn);
+  font-weight:700;
+}
+
+/* SCROLL SUPERIOR */
+.hr-scroll-top{
+  width:100%;
+  height:18px;
+  overflow-x:auto;
+  overflow-y:hidden;
+  margin:18px 0 6px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:#F8FCFD;
+}
+#hrScrollTopInner{ height:1px; }
+.hr-scroll-top::-webkit-scrollbar{ height:14px; }
+.hr-scroll-top::-webkit-scrollbar-track{ background:#F2F7F8; }
+.hr-scroll-top::-webkit-scrollbar-thumb{ background:#BFD7DF; border-radius:20px; }
+
+/* TABLA */
+.table-wrap{
+  width:100%;
+  background:#FFF;
+  border:1px solid var(--line);
+  border-radius:18px;
+  box-shadow:var(--shadow);
+  overflow:auto;
+  max-height:75vh;
+  padding-bottom:12px;
+}
+.table-wrap::-webkit-scrollbar{ height:16px; width:16px; }
+.table-wrap::-webkit-scrollbar-track{ background:#EAF2F4; border-radius:20px; }
+.table-wrap::-webkit-scrollbar-thumb{ background:var(--c1); border-radius:20px; border:2px solid #EAF2F4; }
+
+.tabla{ border-collapse:separate; border-spacing:0; width:max-content; }
+.tabla td{ padding:10px; border:1px solid var(--lineSoft); vertical-align:top; }
+.tabla tbody tr:hover td{ background-color:#FAFEFE; }
+
+/* Encabezados fijos */
+.tabla thead tr:first-child td{ position:sticky; top:0; z-index:50; font-weight:700; }
+.tabla thead tr:nth-child(2) td{ position:sticky; top:var(--hr-h1, 42px); z-index:45; }
+
+.small-head{ background:#F3FAFC; color:var(--c1); font-weight:700; }
+.mini-head{ background:#FFFFFF; color:var(--c1); font-weight:700; }
+
+/* Columnas fijas (encabezado y cuerpo) */
+.w-est{
+  position:sticky;
+  left:0;
+  z-index:30;
+  width:var(--wEst);
+  min-width:var(--wEst);
+  max-width:var(--wEst);
+  text-align:left;
+  background:#FFF;
+}
+.w-leg{
+  position:sticky;
+  left:var(--wEst);
+  z-index:29;
+  width:var(--wLeg);
+  min-width:var(--wLeg);
+  background:#FFF;
+  box-shadow:2px 0 6px rgba(0,0,0,.08);
+}
+.tabla thead .w-est,
+.tabla thead .w-leg{ z-index:60; }
+
+/* Bimestres */
+.bim-1{ background:#EAF5FF; }
+.bim-2{ background:#FFF6E2; }
+.bim-3{ background:#EAFCEC; }
+.bim-4{ background:#FFECEE; }
+
+.th-saber,
+.td-editor{ width:220px; min-width:220px; }
+.top{ vertical-align:top; }
+
+.vacio{
+  padding:28px;
+  text-align:center;
+  color:var(--textSoft);
+}
+
+/* EDITORES */
+.cell-editor{ display:flex; flex-direction:column; gap:8px; }
+.input-valor{
+  width:100%;
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:8px;
+  font-size:13px;
+  font-weight:700;
+}
+.input-obs{
+  width:100%;
+  min-height:65px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:8px;
+  resize:vertical;
+  font-size:13px;
+  font-family:inherit;
+}
+.input-valor:focus,
+.input-obs:focus{
+  outline:none;
+  border-color:var(--c2);
+  box-shadow:0 0 0 3px rgba(0,156,217,.12);
+}
+.dirty{ background:#FFF8D8 !important; border-color:#D18A00 !important; }
+
+/* SPINNER */
+#overlay{
+  position:fixed;
+  inset:0;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  background:rgba(0,0,0,.25);
+  z-index:9999;
+}
+.spinner{
+  width:55px;
+  height:55px;
+  border-radius:50%;
+  border:7px solid #D9EEF5;
+  border-top-color:var(--c2);
+  animation:spin 1s linear infinite;
+}
+@keyframes spin{ to{ transform:rotate(360deg); } }
+
+/* TOAST */
+.toast{
+  position:fixed;
+  right:18px;
+  bottom:18px;
+  z-index:100000;
+  display:none;
+  max-width:420px;
+  padding:14px 16px;
+  background:#FFF;
+  border:1px solid var(--line);
+  border-radius:14px;
+  box-shadow:0 18px 42px rgba(0,0,0,.20);
+}
+.toast.ok{ border-left:5px solid var(--ok); }
+.toast.err{ border-left:5px solid var(--err); }
+.toast.warn{ border-left:5px solid var(--warn); }
+
+.hidden{ display:none !important; }
+
+@media(max-width:900px){
+  .linea-campos-3{ grid-template-columns:1fr; }
+}
+@media(max-width:700px){
+  .actions{ flex-wrap:wrap; }
+  :root{ --wEst:180px; }
+}
+
+/* IMPRESIÓN */
+@media print{
+  .no-print, #overlay, .toast{ display:none !important; }
+  body{ background:#FFF; }
+  .hr-wrapper{ max-width:none; padding:0; }
+  .table-wrap{ max-height:none; overflow:visible; box-shadow:none; border:none; }
+  .tabla td{ position:static !important; }
+  .input-valor, .input-obs{ border:none; padding:0; resize:none; }
+}
+
+/* ===================== DISEÑO INSTITUCIONAL SIGED (solo dentro de este módulo) ===================== */
+#hrApp{
+  --az:#15374b; --az2:#1E4A63; --cel:#029CDC; --oro:#c8a24a;
+  --borde:#dbe3ea; --txt:#1d2b36; --txt2:#5b6b78; --okv:#1b7f4f; --errv:#b3261e;
+  --sombra:0 1px 2px rgba(16,40,58,.06),0 4px 14px rgba(16,40,58,.06);
+  --sombra2:0 2px 4px rgba(16,40,58,.08),0 10px 26px rgba(16,40,58,.12);
+  font-family:'Lato',Arial,Helvetica,sans-serif;
+}
+#hrApp *{font-family:inherit;}
+#hrApp .sg-ico{vertical-align:-3px;margin-right:6px;flex:0 0 auto;}
+#hrApp .siged-cab{display:flex;align-items:center;gap:14px;padding:14px 20px 16px;background:#fff;
+  border:1px solid var(--borde);border-radius:12px;margin:0 0 18px;position:relative;overflow:hidden;
+  box-shadow:var(--sombra);text-align:left;}
+#hrApp .siged-cab::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;
+  background:linear-gradient(90deg,var(--az2) 0 60%,var(--cel) 60% 85%,var(--oro) 85% 100%);}
+#hrApp .siged-cab img{width:48px;height:48px;object-fit:contain;border-radius:50%;border:1px solid var(--borde);
+  padding:3px;background:#fff;flex:0 0 auto;}
+#hrApp .siged-cab h1{margin:0;font-size:20px;font-weight:700;color:var(--az);line-height:1.2;}
+#hrApp .siged-cab p{margin:3px 0 0;font-size:13.5px;color:var(--txt2);line-height:1.3;}
+@media (max-width:640px){
+  #hrApp .siged-cab{padding:12px 14px 14px;gap:10px;}
+  #hrApp .siged-cab h1{font-size:17px;}
+  #hrApp .siged-cab img{width:40px;height:40px;}
+}
+
+#hrApp{color:var(--txt);}
+#hrApp .card{border:1px solid var(--borde);border-radius:12px;box-shadow:var(--sombra);}
+#hrApp .form-field label{color:var(--az2);font-size:13.5px;}
+#hrApp .form-field input, #hrApp .form-field select{border:1px solid #c9d6df;border-radius:8px;min-height:42px;padding:10px 12px;}
+#hrApp .form-field input[readonly]{background:#f2f5f8;color:var(--txt2);}
+#hrApp .form-field input:focus, #hrApp .form-field select:focus{border-color:var(--cel);box-shadow:0 0 0 3px rgba(2,156,220,.18);}
+#hrApp .btn{border-radius:8px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;}
+#hrApp .btn:hover:not(:disabled){filter:brightness(1.08);}
+#hrApp .btn-primary{background:var(--az2);}
+#hrApp .btn-primary:hover:not(:disabled){background:var(--az2);}
+#hrApp .btn-success{background:var(--okv);}
+#hrApp .btn-secondary{background:#fff;color:var(--az2);border:1px solid var(--borde);}
+#hrApp .estado-cambios{color:#9a6a00;}
+#hrApp .hr-scroll-top{border-color:var(--borde);border-radius:8px;}
+#hrApp .table-wrap{border-color:var(--borde);border-radius:12px;box-shadow:var(--sombra);}
+#hrApp .table-wrap::-webkit-scrollbar-thumb{background:#9fb6c4;}
+#hrApp .tabla td{border-color:#e3e9ee;}
+#hrApp .small-head.w-est, #hrApp .small-head.w-leg{background:var(--az2);color:#fff;}
+#hrApp .mini-head.w-est, #hrApp .mini-head.w-leg{background:#f2f5f8;}
+#hrApp .tabla thead tr:first-child td{color:var(--az);}
+#hrApp .tabla thead tr:first-child td.w-est, #hrApp .tabla thead tr:first-child td.w-leg{color:#fff;}
+#hrApp .w-est b{color:var(--az);}
+#hrApp .input-valor, #hrApp .input-obs{border-color:#c9d6df;border-radius:8px;}
+#hrApp .input-valor:focus, #hrApp .input-obs:focus{border-color:var(--cel);box-shadow:0 0 0 3px rgba(2,156,220,.18);}
+#hrApp .vacio{color:var(--txt2);}
+#overlay{background:rgba(21,55,75,.35)!important;}
+#overlay .spinner{border-color:#dbe3ea!important;border-top-color:#1E4A63!important;}
+.toast{border-radius:8px!important;font-family:'Lato',Arial,sans-serif;}
+@media print{
+  #hrApp .siged-cab{box-shadow:none;border:none;border-bottom:2px solid #000;border-radius:0;padding:0 0 8px;}
+  #hrApp .siged-cab::after{display:none;}
+  #hrApp .small-head.w-est, #hrApp .small-head.w-leg{background:#fff!important;color:#000!important;}
+  #hrApp .table-wrap{border:none;}
+}
+
+</style>
+</head>
+<body>
+
+<div class="hr-wrapper" id="hrApp">
+
+  <div class="siged-cab"><img src="../img/escudo.png" alt="Escudo"><div><h1>Hoja de ruta</h1><p>Seguimiento de saberes y valoraciones de estudiantes</p></div></div>
+
+  <!-- FORMULARIO -->
+  <div class="card no-print">
+    <div class="linea-campos linea-campos-3">
+
+      <div class="form-field">
+        <label for="lt_ciclo">Ciclo lectivo</label>
+        <input id="lt_ciclo" readonly>
+      </div>
+
+      <div class="form-field">
+        <label for="lt_curso">Curso</label>
+        <select id="lt_curso"><option value="">Cargando…</option></select>
+      </div>
+
+      <div class="form-field">
+        <label for="lt_asignatura">Asignatura</label>
+        <select id="lt_asignatura"><option value="">—</option></select>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="actions no-print">
+    <button id="btnVer" class="btn btn-primary" onclick="cargarHojaRuta()">Ver hoja de ruta</button>
+    <button id="btnGuardar" class="btn btn-success" onclick="guardarHojaRuta()" disabled>Guardar</button>
+    <button id="btnImprimir" class="btn btn-secondary" onclick="window.print()" disabled><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="sg-ico"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>Imprimir</button>
+  </div>
+
+  <div id="estadoCambios" class="estado-cambios no-print"></div>
+
+  <!-- TABLA -->
+  <div id="bloqueTabla" class="hidden">
+    <div id="hrScrollTop" class="hr-scroll-top no-print">
+      <div id="hrScrollTopInner"></div>
+    </div>
+
+    <div id="wrapTabla" class="table-wrap">
+      <div id="contenedorTabla"></div>
+    </div>
+  </div>
+
+</div>
+
+<div id="overlay"><div class="spinner"></div></div>
+<div id="toast" class="toast"></div>
+
+<script>
+/* =========================================================
+   Todo el módulo va encapsulado: el shell de SIGED inserta
+   este <script> en su propia página, donde ya existen otros
+   nombres globales ($, toast, esc…). Sólo se exponen en
+   window las funciones que usan los botones del HTML.
+========================================================= */
+(() => {
+"use strict";
+
+/* =========================================================
+   ESTADO
+========================================================= */
+const TOKEN_PREVIO = (window.SIGED_HR && window.SIGED_HR.TOKEN) || "";
+
+window.SIGED_HR = {
+  TOKEN: (window.SIGED && window.SIGED.TOKEN) ? String(window.SIGED.TOKEN) : TOKEN_PREVIO,
+  CURSO: "",
+  ASIGNATURA: "",
+  DATA: null,
+  FORM: null,
+  ASIGNACIONES: [],
+  CAMBIOS: 0
+};
+
+// Token: del shell (initModulo) o de window.SIGED, leído al momento de usarlo
+window.initModulo = function(token){
+  const t = String(token || "").trim();
+  if (t) SIGED_HR.TOKEN = t;
+};
+
+function hrToken(){
+  const t = SIGED_HR.TOKEN || (window.SIGED && window.SIGED.TOKEN) || "";
+  return String(t || "").trim();
+}
+
+/* =========================================================
+   UI HELPERS
+========================================================= */
+const byId = id => document.getElementById(id);
+
+function showOverlay(v){
+  byId("overlay").style.display = v ? "flex" : "none";
+}
+
+function toast(msg, type){
+  const el = byId("toast");
+  el.className = "toast " + (type || "ok");
+  el.textContent = msg || "";
+  el.style.display = "block";
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.style.display = "none"; }, type === "err" ? 6000 : 3500);
+}
+
+function errMsg(err, fallback){
+  const m = String((err && err.message) || err || fallback || "Error");
+  return m.replace(/^(Error|Exception):\s*/i, "");
+}
+
+function esc(v){
+  return String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+const escAttr = esc;
+
+function setBotones(){
+  const hayTabla = !!SIGED_HR.DATA;
+  byId("btnGuardar").disabled = !hayTabla || SIGED_HR.CAMBIOS === 0;
+  byId("btnImprimir").disabled = !hayTabla;
+  byId("estadoCambios").textContent = SIGED_HR.CAMBIOS
+    ? `${SIGED_HR.CAMBIOS} celda(s) con cambios sin guardar.`
+    : "";
+}
+
+function hayCambios(){
+  return SIGED_HR.CAMBIOS > 0;
+}
+
+function confirmarDescartar(){
+  return !hayCambios() ||
+    confirm("Hay cambios sin guardar. ¿Descartarlos y continuar?");
+}
+
+// Marca la celda como modificada (compara contra el valor original)
+function markDirty(el){
+  const td = el.closest(".td-editor");
+  if (!td) return;
+  const inp = td.querySelector(".input-valor");
+  const obs = td.querySelector(".input-obs");
+
+  const cambioV = inp.value !== (inp.dataset.orig || "");
+  const cambioO = obs.value !== (obs.dataset.orig || "");
+  inp.classList.toggle("dirty", cambioV);
+  obs.classList.toggle("dirty", cambioO);
+
+  const antes = td.dataset.dirty === "1";
+  const ahora = cambioV || cambioO;
+  td.dataset.dirty = ahora ? "1" : "";
+
+  if (antes !== ahora){
+    SIGED_HR.CAMBIOS += ahora ? 1 : -1;
+    setBotones();
+  }
+}
+
+if (!window.__hrBeforeUnload) window.addEventListener("beforeunload", window.__hrBeforeUnload = e => {
+  if (window.SIGED_HR && window.SIGED_HR.CAMBIOS > 0){
+    e.preventDefault();
+    e.returnValue = "";
+  }
+});
+
+/* =========================================================
+   INIT: ASIGNACIONES
+========================================================= */
+function initHojaRuta(intento){
+  intento = intento || 0;
+
+  // El shell puede inyectar el token un instante después de cargar
+  if (!hrToken()){
+    if (intento < 15) return setTimeout(() => initHojaRuta(intento + 1), 200);
+    toast("Sesión expirada. Volvé a iniciar sesión.", "err");
+    byId("lt_curso").innerHTML = `<option value="">Sin sesión</option>`;
+    return;
+  }
+
+  showOverlay(true);
+
+  google.script.run
+    .withSuccessHandler(res => {
+      showOverlay(false);
+      if (!res || !res.ok){
+        toast(res?.msg || "No se pudo cargar el formulario.", "err");
+        return;
+      }
+      SIGED_HR.FORM = res.data || {};
+      SIGED_HR.ASIGNACIONES = aplicarEquivalencias(SIGED_HR.FORM.asignaciones || []);
+      renderSelects();
+    })
+    .withFailureHandler(err => {
+      showOverlay(false);
+      toast(errMsg(err), "err");
+    })
+    .apiHojaRutaAsignaciones(hrToken());
+}
+
+/* =========================================================
+   EQUIVALENCIAS DE ASIGNATURAS (iguales al Libro de Temas)
+   1°: Biología / Fisicoquímica → Ciencias Naturales
+       Historia / Geografía     → Ciencias Sociales
+   2°: Biología      → Biología      + Ciencias Naturales (Articulación)
+       Fisicoquímica → Fisicoquímica + Ciencias Naturales (Articulación)
+       Historia      → Historia      + Ciencias Sociales (Articulación)
+       Geografía     → Geografía     + Ciencias Sociales (Articulación)
+   3° a 6°: sin cambios
+   (Se aplica también acá por si el servidor manda la lista sin cambiar;
+   aplicarla dos veces da el mismo resultado.)
+========================================================= */
+const CN_ART = "Ciencias Naturales (Articulación)";
+const CS_ART = "Ciencias Sociales (Articulación)";
+
+function clave(v){
+  return String(v == null ? "" : v)
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+function anioCurso(curso){
+  const m = String(curso || "").match(/\d/);
+  return m ? Number(m[0]) : 0;
+}
+
+function tipoMateria(a){
+  const t = clave(a);
+  if (/biolog/.test(t))             return "bio";
+  if (/fisico\s*-?\s*quim/.test(t)) return "fq";
+  if (/historia/.test(t))           return "his";
+  if (/geograf/.test(t))            return "geo";
+  if (/ciencias naturales/.test(t)) return "cn";
+  if (/ciencias sociales/.test(t))  return "cs";
+  return "";
+}
+
+function equivalencias(curso, materia, antes){
+  const anio = anioCurso(curso);
+  const tipo = tipoMateria(materia);
+
+  if (anio === 1){
+    if (tipo === "bio" || tipo === "fq" || tipo === "cn") return ["Ciencias Naturales"];
+    if (tipo === "his" || tipo === "geo" || tipo === "cs") return ["Ciencias Sociales"];
+  }
+  if (anio === 2){
+    if (tipo === "bio") return ["Biología",      CN_ART];
+    if (tipo === "fq")  return ["Fisicoquímica", CN_ART];
+    if (tipo === "his") return ["Historia",      CS_ART];
+    if (tipo === "geo") return ["Geografía",     CS_ART];
+  }
+  return antes ? [antes] : [];
+}
+
+function aplicarEquivalencias(lista){
+  const out = [];
+  const vistos = {};
+
+  (lista || []).forEach(a => {
+    const curso = String(a.curso || a.Curso || "").trim();
+    if (!curso) return;
+
+    const materia = a.asignaturaDocente || a.asignatura || a.Asignatura;
+    const antes = String(a.asignatura || a.Asignatura || materia || "").trim();
+
+    equivalencias(curso, materia, antes).forEach(n => {
+      const k = clave(curso).replace(/[°º\s-]/g, "") + "|" + clave(n);
+      if (!n || vistos[k]) return;
+      vistos[k] = true;
+      out.push({ curso, asignatura: n, asignaturaDocente: materia });
+    });
+  });
+
+  return out;
+}
+
+function renderSelects(){
+  const selCurso = byId("lt_curso");
+
+  byId("lt_ciclo").value = (SIGED_HR.FORM && SIGED_HR.FORM.ciclo) || new Date().getFullYear();
+
+  // Cursos únicos y ordenados (las asignaciones suelen venir una por horario)
+  const cursos = [...new Set(
+    (SIGED_HR.ASIGNACIONES || [])
+      .map(x => String(x.curso || x.Curso || "").trim())
+      .filter(Boolean)
+  )].sort((a, b) => a.localeCompare(b, "es", { numeric:true }));
+
+  selCurso.innerHTML = cursos.length
+    ? cursos.map(c => `<option value="${escAttr(c)}">${esc(c)}</option>`).join("")
+    : `<option value="">Sin cursos asignados</option>`;
+
+  selCurso.onchange = onCambioSeleccion;
+  byId("lt_asignatura").onchange = onCambioSeleccion;
+
+  actualizarAsignaturas();
+}
+
+function actualizarAsignaturas(){
+  const curso = String(byId("lt_curso").value || "").trim();
+  const sel = byId("lt_asignatura");
+
+  const lista = [...new Set(
+    (SIGED_HR.ASIGNACIONES || [])
+      .filter(x => String(x.curso || x.Curso || "").trim() === curso)
+      .map(x => String(x.asignatura || x.Asignatura || "").trim())
+      .filter(Boolean)
+  )].sort((a, b) => a.localeCompare(b, "es"));
+
+  sel.innerHTML = lista.length
+    ? lista.map(a => `<option value="${escAttr(a)}">${esc(a)}</option>`).join("")
+    : `<option value="">Sin asignaturas</option>`;
+}
+
+// Cambiar curso/asignatura: pide confirmación si hay cambios y limpia la tabla
+function onCambioSeleccion(e){
+  if (!confirmarDescartar()){
+    // revertir selección
+    if (e && e.target === byId("lt_curso")) byId("lt_curso").value = SIGED_HR.CURSO;
+    if (e && e.target === byId("lt_asignatura")) byId("lt_asignatura").value = SIGED_HR.ASIGNATURA;
+    return;
+  }
+  if (e && e.target === byId("lt_curso")) actualizarAsignaturas();
+  limpiarTabla();
+}
+
+function limpiarTabla(){
+  SIGED_HR.DATA = null;
+  SIGED_HR.CAMBIOS = 0;
+  byId("contenedorTabla").innerHTML = "";
+  byId("bloqueTabla").classList.add("hidden");
+  setBotones();
+}
+
+/* =========================================================
+   VER HOJA DE RUTA
+========================================================= */
+function cargarHojaRuta(){
+  const curso = byId("lt_curso").value;
+  const asignatura = byId("lt_asignatura").value;
+
+  if (!curso || !asignatura){
+    toast("Seleccioná curso y asignatura.", "warn");
+    return;
+  }
+
+  if (SIGED_HR.DATA && !confirmarDescartar()) return;
+
+  const tok = hrToken();
+  if (!tok){
+    toast("Sesión expirada. Volvé a iniciar sesión.", "err");
+    return;
+  }
+
+  showOverlay(true);
+
+  google.script.run
+    .withSuccessHandler(res => {
+      showOverlay(false);
+
+      if (!res || !res.ok){
+        toast(res?.msg || "Error al cargar.", "err");
+        return;
+      }
+
+      SIGED_HR.DATA = res.data;
+      SIGED_HR.CURSO = curso;
+      SIGED_HR.ASIGNATURA = asignatura;
+      SIGED_HR.CAMBIOS = 0;
+
+      renderTabla();
+      byId("bloqueTabla").classList.remove("hidden");
+      sincronizarScrollHojaRuta();
+      setBotones();
+
+      const nEst = (res.data.estudiantes || []).length;
+      const nSab = Object.values(res.data.bimestres || {}).reduce((t, a) => t + a.length, 0);
+      if (!nEst) toast("No hay estudiantes vigentes en " + curso + ".", "warn");
+      else if (!nSab) toast("No hay saberes prácticos/evaluativos cargados en el Libro de Temas.", "warn");
+    })
+    .withFailureHandler(err => {
+      showOverlay(false);
+      toast(errMsg(err, "Error al cargar."), "err");
+    })
+    .apiHojaRutaGet({ token: tok, curso, asignatura });
+}
+
+/* =========================================================
+   GUARDAR (sólo celdas modificadas)
+========================================================= */
+let GUARDANDO = false;
+
+function extraerValoraciones(){
+  const items = [];
+
+  document.querySelectorAll('.td-editor[data-dirty="1"]').forEach(td => {
+    const inp = td.querySelector(".input-valor");
+    const obs = td.querySelector(".input-obs");
+    if (!inp) return;
+
+    items.push({
+      legajo:         inp.dataset.legajo || "",
+      bimestre:       inp.dataset.bimestre || "",
+      fechaContenido: inp.dataset.fecha || "",
+      claseNro:       inp.dataset.clasenro || "",
+      unidad:         inp.dataset.unidad || "",
+      caracter:       inp.dataset.caracter || "",
+      saber:          inp.dataset.saber || "",
+      valoracion:     inp.value || "",
+      observaciones:  obs ? (obs.value || "") : ""
+    });
+  });
+
+  return items;
+}
+
+function guardarHojaRuta(){
+  if (GUARDANDO) return;
+
+  if (!SIGED_HR.DATA){
+    toast("Primero cargá la hoja de ruta.", "warn");
+    return;
+  }
+
+  const items = extraerValoraciones();
+  if (!items.length){
+    toast("No hay cambios para guardar.", "warn");
+    return;
+  }
+
+  const tok = hrToken();
+  if (!tok){
+    toast("Sesión expirada. Volvé a iniciar sesión.", "err");
+    return;
+  }
+
+  // Siempre se guarda en el curso/asignatura que se cargó en pantalla
+  const payload = {
+    token: tok,
+    curso: SIGED_HR.CURSO,
+    asignatura: SIGED_HR.ASIGNATURA,
+    items
+  };
+
+  GUARDANDO = true;
+  byId("btnGuardar").disabled = true;
+  showOverlay(true);
+
+  google.script.run
+    .withSuccessHandler(res => {
+      GUARDANDO = false;
+      showOverlay(false);
+
+      if (!res || !res.ok){
+        setBotones();
+        toast(res?.msg || "Error al guardar.", "err");
+        return;
+      }
+
+      // Los valores actuales pasan a ser los "originales"
+      document.querySelectorAll('.td-editor[data-dirty="1"]').forEach(td => {
+        td.querySelectorAll(".input-valor, .input-obs").forEach(el => {
+          el.dataset.orig = el.value;
+          el.classList.remove("dirty");
+        });
+        td.dataset.dirty = "";
+      });
+      SIGED_HR.CAMBIOS = 0;
+      setBotones();
+
+      toast(res.msg, "ok");
+    })
+    .withFailureHandler(err => {
+      GUARDANDO = false;
+      showOverlay(false);
+      setBotones();
+      toast(errMsg(err, "Error al guardar."), "err");
+    })
+    .apiHojaRutaGuardar(payload);
+}
+
+/* =========================================================
+   RENDER TABLA
+========================================================= */
+const BIMS = ["1° Bimestre", "2° Bimestre", "3° Bimestre", "4° Bimestre"];
+const CLS  = { "1° Bimestre":"bim-1", "2° Bimestre":"bim-2", "3° Bimestre":"bim-3", "4° Bimestre":"bim-4" };
+
+function renderTabla(){
+  const d = SIGED_HR.DATA;
+  if (!d) return;
+
+  const estudiantes = d.estudiantes || [];
+
+  if (!estudiantes.length){
+    byId("contenedorTabla").innerHTML =
+      `<div class="vacio">No hay estudiantes vigentes para este curso en el ciclo ${esc(d.ciclo)}.</div>`;
+    return;
+  }
+
+  const html = `
+    <table class="tabla">
+      <thead>
+        <tr>
+          <td class="small-head w-est">ESTUDIANTE</td>
+          <td class="small-head w-leg">LEGAJO</td>
+          ${BIMS.map(b => renderBimHeader(b, (d.bimestres[b] || []).length, CLS[b])).join("")}
+        </tr>
+        <tr>
+          <td class="mini-head w-est"></td>
+          <td class="mini-head w-leg"></td>
+          ${BIMS.map(b => renderSaberesHeader(d.bimestres[b] || [], CLS[b])).join("")}
+        </tr>
+      </thead>
+      <tbody>
+        ${estudiantes.map(est => renderFilaEstudiante(est, d)).join("")}
+      </tbody>
+    </table>
+  `;
+
+  byId("contenedorTabla").innerHTML = html;
+
+  // Altura real de la 1ª fila para fijar la 2ª debajo
+  const r1 = document.querySelector(".tabla thead tr:first-child");
+  if (r1) document.documentElement.style.setProperty("--hr-h1", r1.offsetHeight + "px");
+}
+
+function renderBimHeader(label, len, cls){
+  if (!len) return `<td class="${cls} mini-head">${esc(label)}<br><small>Sin saberes</small></td>`;
+  return `<td colspan="${len}" class="${cls} small-head">${esc(label)}</td>`;
+}
+
+function renderSaberesHeader(arr, cls){
+  if (!arr || !arr.length) return `<td class="${cls} top">—</td>`;
+
+  return arr.map(it => `
+    <td class="${cls} top th-saber">
+      <div style="font-weight:900;">Saberes (Contenidos)</div>
+      <div style="margin-top:4px;"><b>${esc(it.fechaContenidoDMY || "")}</b></div>
+      <div style="margin-top:4px;">${esc(it.saber || "")}</div>
+      <div style="margin-top:4px;font-size:.8rem;color:#50666d;">
+        ${esc(it.caracter || "")}
+        ${it.unidad ? " · Unidad " + esc(it.unidad) : ""}
+        ${it.claseNro ? " · Clase " + esc(it.claseNro) : ""}
+      </div>
+    </td>
+  `).join("");
+}
+
+function renderFilaEstudiante(est, data){
+  const nombre = est.apellidoNombre || est.nombre || "";
+  let cols = "";
+
+  BIMS.forEach(bim => {
+    const arr = data.bimestres[bim] || [];
+
+    if (!arr.length){
+      cols += `<td class="${CLS[bim]}">—</td>`;
+      return;
+    }
+
+    arr.forEach(cont => {
+      // Debe coincidir con _hrClaveFront_ del backend
+      const key = [
+        est.legajo || "",
+        bim,
+        cont.fechaContenido || "",
+        cont.claseNro || "",
+        cont.unidad || "",
+        cont.caracter || "",
+        cont.saber || ""
+      ].join("|");
+
+      const g = (data.guardadas && data.guardadas[key]) || { valoracion:"", observaciones:"" };
+      const sinLegajo = !est.legajo;
+
+      cols += `
+        <td class="${CLS[bim]} top td-editor">
+          <div class="cell-editor">
+            <input
+              class="input-valor"
+              type="text"
+              maxlength="500"
+              value="${escAttr(g.valoracion || "")}"
+              data-orig="${escAttr(g.valoracion || "")}"
+              placeholder="${sinLegajo ? "Sin legajo" : "Calificación"}"
+              ${sinLegajo ? "disabled" : ""}
+              data-legajo="${escAttr(est.legajo || "")}"
+              data-bimestre="${escAttr(bim)}"
+              data-fecha="${escAttr(cont.fechaContenido || "")}"
+              data-clasenro="${escAttr(cont.claseNro || "")}"
+              data-unidad="${escAttr(cont.unidad || "")}"
+              data-caracter="${escAttr(cont.caracter || "")}"
+              data-saber="${escAttr(cont.saber || "")}"
+              oninput="markDirty(this)"
+            >
+            <textarea
+              class="input-obs"
+              placeholder="Observaciones"
+              ${sinLegajo ? "disabled" : ""}
+              data-orig="${escAttr(g.observaciones || "")}"
+              oninput="markDirty(this)"
+            >${esc(g.observaciones || "")}</textarea>
+          </div>
+        </td>
+      `;
+    });
+  });
+
+  return `
+    <tr>
+      <td class="w-est"><b>${esc(nombre)}</b></td>
+      <td class="w-leg">${esc(est.legajo || "—")}</td>
+      ${cols}
+    </tr>
+  `;
+}
+
+/* =========================================================
+   SCROLL HORIZONTAL SUPERIOR SINCRONIZADO
+========================================================= */
+function sincronizarScrollHojaRuta(){
+  const top   = byId("hrScrollTop");
+  const inner = byId("hrScrollTopInner");
+  const wrap  = byId("wrapTabla");
+  const tabla = document.querySelector(".tabla");
+
+  if (!top || !inner || !wrap) return;
+
+  inner.style.width = (tabla ? tabla.scrollWidth : 0) + "px";
+  top.classList.toggle("hidden", !tabla || tabla.scrollWidth <= wrap.clientWidth);
+  top.scrollLeft = wrap.scrollLeft;
+
+  // Enlazar una sola vez (antes se agregaban listeners en cada carga)
+  if (!wrap.__hrSync){
+    wrap.__hrSync = true;
+    let lock = false;
+    top.addEventListener("scroll", () => {
+      if (lock) return; lock = true;
+      wrap.scrollLeft = top.scrollLeft;
+      lock = false;
+    });
+    wrap.addEventListener("scroll", () => {
+      if (lock) return; lock = true;
+      top.scrollLeft = wrap.scrollLeft;
+      lock = false;
+    });
+    window.addEventListener("resize", () => sincronizarScrollHojaRuta());
+  }
+}
+
+/* =========================================================
+   ARRANQUE
+========================================================= */
+setBotones();
+setTimeout(initHojaRuta, 0);
+
+/* =========================================================
+   API pública del módulo (usada por onclick / oninput)
+========================================================= */
+window.cargarHojaRuta  = cargarHojaRuta;
+window.guardarHojaRuta = guardarHojaRuta;
+window.markDirty       = markDirty;
+window.initHojaRuta    = initHojaRuta;
+
+})();
+</script>
+
+<script>SIGEDApp.arrancar("initHojaRuta");</script>
+</body>
+</html>

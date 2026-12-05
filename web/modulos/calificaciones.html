@@ -1,0 +1,3558 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+<script src="../js/config.js"></script><script src="../js/db.js"></script><script src="../js/core.js"></script><script src="../js/shim.js"></script><script>SIGEDApp.modulo("calificaciones");</script>
+
+
+  
+  <meta charset="utf-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1">
+
+  <title>Calificaciones</title>
+
+<style>
+
+:root{
+
+  --c1:#1E4A63;
+  --c2:#009CD9;
+
+  --bg:#f4fafa;
+
+  --ok:#0a7d4f;
+  --err:#c0392b;
+
+}
+
+*{
+
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+
+  font-family:
+    Arial,
+    Helvetica,
+    sans-serif;
+
+}
+
+body{
+
+  background:var(--bg);
+  color:#222;
+
+}
+
+.appHeader{
+
+  background:var(--c1);
+  color:#fff;
+
+  padding:15px;
+
+  text-align:center;
+
+  font-size:20px;
+
+  font-weight:bold;
+
+  border-bottom:
+    5px solid var(--c2);
+
+}
+
+.panel{
+
+  max-width:1300px;
+
+  margin:20px auto;
+
+  padding:0 16px;
+
+}
+
+.card{
+
+  background:#fff;
+
+  border-radius:12px;
+
+  padding:18px;
+
+  box-shadow:
+    0 10px 25px
+    rgba(0,0,0,.10);
+
+  overflow-x:auto;
+
+}
+
+.grid{
+
+  display:grid;
+
+  grid-template-columns:
+    repeat(
+      4,
+      minmax(180px,1fr)
+    );
+
+  gap:12px;
+
+  margin-bottom:16px;
+
+}
+
+label{
+
+  display:block;
+
+  margin-bottom:6px;
+
+  font-size:12px;
+
+  font-weight:bold;
+
+  color:#345;
+
+}
+
+select{
+
+  width:100%;
+
+  padding:9px 10px;
+
+  border-radius:10px;
+
+  border:
+    1px solid #ccd9df;
+
+  background:#fff;
+
+}
+
+button{
+
+  border:none;
+
+  border-radius:10px;
+
+  padding:10px 14px;
+
+  cursor:pointer;
+
+  font-weight:bold;
+
+}
+
+.primary{
+
+  background:var(--c2);
+  color:#fff;
+
+}
+
+.secondary{
+
+  background:#1f5f7b;
+  color:#fff;
+
+}
+
+.msg{
+
+  margin-top:12px;
+
+  font-weight:bold;
+
+}
+
+.ok{
+
+  color:var(--ok);
+
+}
+
+.err{
+
+  color:var(--err);
+
+}
+
+table{
+
+  width:max-content;
+
+  min-width:100%;
+
+  border-collapse:collapse;
+
+  overflow:visible;
+
+}
+
+th{
+
+  background:#eef5f9;
+
+  border:
+    1px solid #d9e5ea;
+
+  padding:7px;
+
+  position:sticky;
+
+  top:0;
+
+  z-index:5;
+
+}
+
+td{
+
+  border:
+    1px solid #d9e5ea;
+
+  padding:6px;
+
+  text-align:center;
+
+  overflow:visible !important;
+
+  position:relative;
+
+}
+
+td.name{
+
+  text-align:left;
+
+  white-space:nowrap;
+
+}
+
+/* ===========================
+   SELECT DE NOTAS
+=========================== */
+
+select.nota{
+
+  width:80px;
+
+  min-width:80px;
+
+  min-height:48px;
+
+  padding:6px;
+
+  font-size:16px;
+
+  border:
+    1px solid #ccd9df;
+
+  border-radius:8px;
+
+  background:#fff;
+
+  color:#000;
+
+  appearance:auto;
+
+  -webkit-appearance:menulist;
+
+  pointer-events:auto;
+
+  touch-action:auto;
+
+  position:relative;
+
+  z-index:100;
+
+}
+
+select.nota:disabled{
+
+  background:#efefef;
+
+  font-weight:bold;
+
+}
+
+/* ===========================
+   FILAS PASE
+=========================== */
+
+tr.paseRow td{
+
+  background:#d93b3b !important;
+
+  color:#fff !important;
+
+  border-color:
+    rgba(255,255,255,.20)
+    !important;
+
+}
+
+tr.paseRow td.name{
+
+  font-weight:bold;
+
+}
+
+tr.paseRow select{
+
+  color:#fff;
+
+  background:transparent;
+
+  border:
+    1px solid
+    rgba(255,255,255,.40);
+
+}
+
+.badgePase{
+
+  display:inline-block;
+
+  margin-left:8px;
+
+  padding:2px 8px;
+
+  border-radius:999px;
+
+  background:
+    rgba(255,255,255,.18);
+
+  border:
+    1px solid
+    rgba(255,255,255,.30);
+
+  font-size:11px;
+
+  font-weight:bold;
+
+}
+
+/* ===========================
+   SPINNER
+=========================== */
+
+#spinner{
+
+  position:fixed;
+
+  inset:0;
+
+  display:none;
+
+  justify-content:center;
+
+  align-items:center;
+
+  background:
+    rgba(255,255,255,.82);
+
+  backdrop-filter:blur(3px);
+
+  -webkit-backdrop-filter:
+    blur(3px);
+
+  z-index:2147483647;
+
+  pointer-events:all;
+
+}
+
+body.waiting{
+
+  pointer-events:none;
+
+}
+
+body.waiting #spinner{
+
+  pointer-events:all;
+
+}
+
+.spinnerBox{
+
+  text-align:center;
+
+}
+
+.spinnerCircle{
+
+  width:64px;
+
+  height:64px;
+
+  border-radius:50%;
+
+  border:
+    8px solid #d8ecf1;
+
+  border-top:
+    8px solid var(--c1);
+
+  animation:
+    spin 1s linear infinite;
+
+  margin:auto;
+
+}
+
+.spinnerText{
+
+  margin-top:12px;
+
+  color:var(--c1);
+
+  font-weight:bold;
+
+}
+
+@keyframes spin{
+
+  from{
+
+    transform:rotate(0deg);
+
+  }
+
+  to{
+
+    transform:rotate(360deg);
+
+  }
+
+}
+
+select,
+button{
+
+  min-height:48px;
+
+  font-size:16px;
+
+  touch-action:manipulation;
+
+}
+
+button{
+
+  -webkit-tap-highlight-color:
+    transparent;
+
+}
+
+/* ===========================
+   CELULARES
+=========================== */
+
+@media (max-width:768px){
+
+  .grid{
+
+    grid-template-columns:1fr;
+
+  }
+
+  .panel{
+
+    padding:8px;
+
+  }
+
+  .card{
+
+    overflow-x:auto;
+
+  }
+
+  table{
+
+    min-width:900px;
+
+    font-size:12px;
+
+  }
+
+  select.nota{
+
+    width:90px;
+
+    min-width:90px;
+
+    min-height:50px;
+
+    font-size:18px;
+
+  }
+
+}
+
+input.nota{
+
+  width:70px;
+
+  min-height:42px;
+
+  padding:4px 6px;
+
+  border:1px solid #ccd9df;
+
+  border-radius:6px;
+
+  text-align:center;
+
+  background:#fff;
+
+  font-size:16px;
+
+}
+
+input.nota::-webkit-calendar-picker-indicator{
+
+  display:none !important;
+
+}
+
+/*==========================================================
+ SCROLL
+==========================================================*/
+
+::-webkit-scrollbar{
+
+    width:10px;
+
+    height:10px;
+
+}
+
+::-webkit-scrollbar-track{
+
+    background:#F2F7F8;
+
+}
+
+::-webkit-scrollbar-thumb{
+
+    background:#BFD7DF;
+
+    border-radius:20px;
+
+}
+
+::-webkit-scrollbar-thumb:hover{
+
+    background:#A7C6D1;
+
+}
+.lt-scroll-wrapper{
+
+    width: 100%;
+
+    overflow-x: auto;
+    overflow-y: auto;
+
+    max-height: 70vh;
+
+    border: 1px solid #dcdcdc;
+
+    scrollbar-width: auto;
+
+}
+.lt-scroll-top{
+    overflow-x:auto;
+    overflow-y:hidden;
+    height:18px;
+    margin-bottom:4px;
+}
+
+#ltScrollTopInner{
+    height:1px;
+}
+.lt-scroll-wrapper{
+
+    width:100%;
+
+    overflow-x:auto;
+    overflow-y:auto;
+
+    max-height:70vh;
+
+    border:1px solid #dcdcdc;
+
+    position:relative;
+
+}
+
+#tabla table{
+
+    min-width:1200px;
+
+}
+
+
+/* ============================================================
+   COLUMNA DEF - CALIFICACIÓN DEFINITIVA
+   Visible para todas las asignaturas, incluida EIS.
+   ============================================================ */
+
+#tabla th.th-def,
+#tabla td.celda-def {
+  background-color: #d71920 !important;
+  color: #ffffff !important;
+  text-align: center !important;
+  font-weight: 700 !important;
+  min-width: 65px;
+  border-color: #a50f15 !important;
+}
+
+#tabla td.celda-def {
+  padding: 6px 8px;
+}
+
+#tabla .valor-def {
+  display: block;
+  width: 100%;
+  min-height: 22px;
+  box-sizing: border-box;
+  color: #ffffff !important;
+  background-color: #d71920 !important;
+  font-weight: 700 !important;
+  text-align: center;
+  cursor: not-allowed;
+  user-select: none;
+}
+
+
+
+/* ===================== DISEÑO INSTITUCIONAL SIGED (solo dentro de este módulo) ===================== */
+#calDoc{
+  --az:#15374b; --az2:#1E4A63; --cel:#029CDC; --oro:#c8a24a;
+  --borde:#dbe3ea; --txt:#1d2b36; --txt2:#5b6b78; --okv:#1b7f4f; --errv:#b3261e;
+  --sombra:0 1px 2px rgba(16,40,58,.06),0 4px 14px rgba(16,40,58,.06);
+  --sombra2:0 2px 4px rgba(16,40,58,.08),0 10px 26px rgba(16,40,58,.12);
+  font-family:'Lato',Arial,Helvetica,sans-serif;
+}
+#calDoc *{font-family:inherit;}
+#calDoc .sg-ico{vertical-align:-3px;margin-right:6px;flex:0 0 auto;}
+#calDoc .siged-cab{display:flex;align-items:center;gap:14px;padding:14px 20px 16px;background:#fff;
+  border:1px solid var(--borde);border-radius:12px;margin:0 0 18px;position:relative;overflow:hidden;
+  box-shadow:var(--sombra);text-align:left;}
+#calDoc .siged-cab::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;
+  background:linear-gradient(90deg,var(--az2) 0 60%,var(--cel) 60% 85%,var(--oro) 85% 100%);}
+#calDoc .siged-cab img{width:48px;height:48px;object-fit:contain;border-radius:50%;border:1px solid var(--borde);
+  padding:3px;background:#fff;flex:0 0 auto;}
+#calDoc .siged-cab h1{margin:0;font-size:20px;font-weight:700;color:var(--az);line-height:1.2;}
+#calDoc .siged-cab p{margin:3px 0 0;font-size:13.5px;color:var(--txt2);line-height:1.3;}
+@media (max-width:640px){
+  #calDoc .siged-cab{padding:12px 14px 14px;gap:10px;}
+  #calDoc .siged-cab h1{font-size:17px;}
+  #calDoc .siged-cab img{width:40px;height:40px;}
+}
+
+#calDoc .panel{max-width:1300px;margin:20px auto;padding:0 16px;}
+#calDoc .card{border:1px solid var(--borde);border-radius:12px;box-shadow:var(--sombra);padding:18px 20px;}
+#calDoc label{color:var(--az2);font-size:13px;font-weight:700;}
+#calDoc select{border:1px solid #c9d6df;border-radius:8px;color:var(--txt);min-height:44px;font-size:15px;}
+#calDoc select:focus, #calDoc input.nota:focus{outline:none;border-color:var(--cel);box-shadow:0 0 0 3px rgba(2,156,220,.18);}
+#calDoc button{border-radius:8px;font-weight:700;min-height:44px;transition:filter .15s;}
+#calDoc button:hover:not(:disabled){filter:brightness(1.08);}
+#calDoc button:disabled{opacity:.5;cursor:not-allowed;}
+#calDoc .primary{background:var(--az2);color:#fff;width:100%;}
+#calDoc .secondary{background:var(--okv);color:#fff;padding:10px 22px;}
+#calDoc .msg{font-size:14px;}
+#calDoc .msg.ok{background:#e7f4ec;color:var(--okv);border:1px solid #c3e3cf;border-radius:8px;padding:10px 14px;}
+#calDoc .msg.err{background:#fdecea;color:var(--errv);border:1px solid #f3c7c3;border-radius:8px;padding:10px 14px;}
+#calDoc .lt-scroll-wrapper{border:1px solid var(--borde);border-radius:10px;background:#fff;}
+#calDoc #tabla{margin-top:0!important;}
+#calDoc #tabla:empty{display:none;}
+#calDoc th{background:var(--az2);color:#fff;border-color:#2b5a75;font-size:12.5px;font-weight:700;white-space:nowrap;padding:9px 8px;}
+#calDoc td{border-color:#e3e9ee;}
+#calDoc tbody tr:nth-child(even):not(.paseRow) td:not(.celda-def){background:#f7fafc;}
+#calDoc tbody tr:hover:not(.paseRow) td:not(.celda-def){background:#eef6fb;}
+#calDoc td.name{font-weight:600;color:var(--az);}
+#calDoc input.nota{border:1px solid #c9d6df;border-radius:8px;color:var(--txt);font-weight:700;}
+#calDoc input.nota:disabled{background:#f2f5f8;color:var(--txt2);}
+#calDoc tr.paseRow td.name{color:#fff;}
+#spinner{background:rgba(242,245,248,.85)!important;}
+#spinner .spinnerCircle{border-color:#dbe3ea!important;border-top-color:#1E4A63!important;}
+#spinner .spinnerText{color:#1E4A63!important;font-family:'Lato',Arial,sans-serif;}
+@media (max-width:768px){
+  #calDoc .panel{padding:8px;}
+  #calDoc .card{padding:14px;}
+  #calDoc .secondary{width:100%;}
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div id="calDoc">
+
+<div class="panel">
+
+<div class="siged-cab"><img src="../img/escudo.png" alt="Escudo"><div><h1>Carga de calificaciones</h1><p>Docente · Planilla de calificaciones por curso y asignatura</p></div></div>
+
+<div class="card">
+
+<div class="grid">
+
+  <div>
+    <label>Curso</label>
+
+    <select
+      id="curso"
+      onchange="onCursoChange()">
+
+      <option value="">
+        Seleccionar
+      </option>
+
+    </select>
+  </div>
+
+  <div>
+    <label>Asignatura</label>
+
+    <select
+      id="asignatura"
+      onchange="onAsignaturaChange()">
+
+      <option value="">
+        Seleccionar
+      </option>
+
+    </select>
+  </div>
+
+  <div>
+    <label>Ciclo lectivo</label>
+
+    <select id="ciclo">
+
+      <option value="">
+        Seleccionar
+      </option>
+
+    </select>
+  </div>
+
+  <div
+    style="
+      display:flex;
+      align-items:flex-end;
+    ">
+
+    <button
+      class="primary"
+      onclick="buscar()">
+
+      Cargar
+
+    </button>
+
+  </div>
+
+</div>
+
+<!-- MENSAJES -->
+<div
+  id="msg"
+  class="msg">
+</div>
+
+<!-- TABLA -->
+<div id="ltScrollTop" class="lt-scroll-top">
+
+<div id="ltScrollTopInner"></div>
+
+</div>
+
+<div class="lt-scroll-wrapper">
+
+  <div
+    id="tabla"
+    style="
+      margin-top:20px;
+    ">
+  </div>
+
+</div>
+
+<datalist id="notasConceptuales">
+  <option value="R">
+  <option value="B">
+  <option value="MB">
+  <option value="S">
+</datalist>
+
+<datalist id="notasNumericas">
+  <option value="1">
+  <option value="2">
+  <option value="3">
+  <option value="4">
+  <option value="5">
+  <option value="6">
+  <option value="7">
+  <option value="8">
+  <option value="9">
+  <option value="10">
+</datalist>
+</div>
+
+<!-- BOTONES -->
+<div
+  style="
+    margin-top:15px;
+  ">
+
+  <button
+    class="secondary"
+    onclick="guardar()">
+
+    Guardar calificaciones
+
+  </button>
+
+</div>
+
+</div>
+
+</div>
+
+</div><!-- /#calDoc -->
+
+<!-- ===========================
+     SPINNER
+============================ -->
+
+<div id="spinner">
+
+<div class="spinnerBox">
+
+<img
+src="../img/escudo.png"
+style="
+width:80px;
+height:80px;
+border-radius:50%;
+padding:6px;
+background:#fff;
+box-shadow:0 4px 12px rgba(0,0,0,.15);
+">
+
+<div class="spinnerCircle"></div>
+
+<div id="spinnerTexto" class="spinnerText">
+Cargando...
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+/* ==========================================================
+   ESTADO GLOBAL DEL MÓDULO CALIFICACIONES
+   ----------------------------------------------------------
+   IMPORTANTE:
+   Este módulo puede ser ejecutado/reinyectado nuevamente
+   por SIGED. Por eso NO se utilizan const/let para objetos
+   globales que puedan redeclararse.
+========================================================== */
+
+var CAL_CARGANDO =
+  window.CAL_CARGANDO === true;
+
+var CAL_GUARDANDO =
+  window.CAL_GUARDANDO === true;
+
+
+/* ==========================================================
+   TOKEN
+========================================================== */
+
+if (
+  typeof window.SIGED_TOKEN === "undefined" ||
+  window.SIGED_TOKEN === null
+) {
+
+  window.SIGED_TOKEN =
+    window.SIGED?.TOKEN ||
+    null;
+
+}
+
+
+/* ==========================================================
+   ESTADO DEL MÓDULO
+========================================================== */
+
+if (
+  !window.SIGED_CALIFICACIONES ||
+  typeof window.SIGED_CALIFICACIONES !== "object"
+) {
+
+  window.SIGED_CALIFICACIONES = {
+
+    ASIGNACIONES: [],
+
+    CTX: null
+
+  };
+
+}
+
+
+/* ==========================================================
+   OPCIONES CONCEPTUALES
+   ----------------------------------------------------------
+   NO usar:
+       const OPCIONES_CONCEPTUALES
+
+   porque el script puede ejecutarse nuevamente.
+========================================================== */
+
+if (
+  !Array.isArray(
+    window.OPCIONES_CONCEPTUALES
+  )
+) {
+
+  window.OPCIONES_CONCEPTUALES = [
+
+    "",
+
+    "R",
+
+    "B",
+
+    "MB",
+
+    "S"
+
+  ];
+
+}
+
+
+/* ==========================================================
+   OPCIONES NUMÉRICAS
+========================================================== */
+
+if (
+  !Array.isArray(
+    window.OPCIONES_NUMERICAS
+  )
+) {
+
+  window.OPCIONES_NUMERICAS = [
+
+    "",
+
+    "1",
+
+    "2",
+
+    "3",
+
+    "4",
+
+    "5",
+
+    "6",
+
+    "7",
+
+    "8",
+
+    "9",
+
+    "10"
+
+  ];
+
+}
+
+
+/* ==========================================================
+   ESTADO UI
+========================================================== */
+
+var spinnerVisible =
+  window.spinnerVisible === true;
+
+var uiBloqueada =
+  window.uiBloqueada === true;
+
+
+/* ==========================================================
+   MENSAJE TEMPORAL
+========================================================== */
+
+var timerMensaje =
+  window.timerMensaje || null;
+
+
+/* ==========================================================
+   HELPERS UI
+========================================================== */
+
+function ejecutarConSpinner(
+  texto,
+  callback
+){
+
+  if(uiBloqueada){
+
+    return;
+
+  }
+
+  showSpinner(texto);
+
+  setTimeout(
+    callback,
+    80
+  );
+
+}
+
+
+/* ==========================================================
+   BLOQUEO DE INTERFAZ
+========================================================== */
+
+function bloquearUI(
+  bloquear = true
+){
+
+  uiBloqueada =
+    bloquear;
+
+  window.uiBloqueada =
+    bloquear;
+
+
+  var CONTROLES =
+    function(){
+
+      return document.querySelectorAll(
+        ".primary,.secondary,select"
+      );
+
+    };
+
+
+  CONTROLES().forEach(
+    function(ctrl){
+
+      ctrl.disabled =
+        bloquear;
+
+    }
+  );
+
+
+  document.body.style.pointerEvents =
+    bloquear
+      ? "none"
+      : "";
+
+
+  var spinner =
+    document.getElementById(
+      "spinner"
+    );
+
+
+  if(spinner){
+
+    spinner.style.pointerEvents =
+      "all";
+
+  }
+
+}
+
+
+/* ==========================================================
+   SPINNER
+========================================================== */
+
+function showSpinner(
+  texto = "Cargando..."
+){
+
+  if(spinnerVisible){
+
+    setSpinnerTexto(
+      texto
+    );
+
+    return;
+
+  }
+
+
+  spinnerVisible =
+    true;
+
+  window.spinnerVisible =
+    true;
+
+
+  var spinner =
+    document.getElementById(
+      "spinner"
+    );
+
+
+  var txt =
+    document.getElementById(
+      "spinnerTexto"
+    );
+
+
+  if(txt){
+
+    txt.textContent =
+      texto;
+
+  }
+
+
+  if(spinner){
+
+    spinner.style.display =
+      "flex";
+
+  }
+
+
+  requestAnimationFrame(
+    function(){
+
+      bloquearUI(
+        true
+      );
+
+    }
+  );
+
+
+  document.body.style.cursor =
+    "wait";
+
+  document.body.style.overflow =
+    "hidden";
+
+  document.body.classList.add(
+    "waiting"
+  );
+
+}
+
+
+/* ==========================================================
+   OCULTAR SPINNER
+========================================================== */
+
+function hideSpinner(){
+
+  spinnerVisible =
+    false;
+
+  window.spinnerVisible =
+    false;
+
+
+  bloquearUI(
+    false
+  );
+
+
+  var spinner =
+    document.getElementById(
+      "spinner"
+    );
+
+
+  if(spinner){
+
+    spinner.style.display =
+      "none";
+
+  }
+
+
+  document.body.style.cursor =
+    "default";
+
+  document.body.style.overflow =
+    "";
+
+  document.body.classList.remove(
+    "waiting"
+  );
+
+}
+
+
+/* ==========================================================
+   SELECTS
+========================================================== */
+
+function limpiarSelect(
+  id,
+  texto = "Seleccionar"
+){
+
+  var el =
+    document.getElementById(
+      id
+    );
+
+
+  if(!el){
+
+    return;
+
+  }
+
+
+  el.innerHTML =
+    `<option value="">${texto}</option>`;
+
+}
+
+
+/* ==========================================================
+   ESCAPE HTML
+========================================================== */
+
+function escapeHtml(
+  valor
+){
+
+  return String(
+    valor ?? ""
+  )
+
+    .replace(
+      /&/g,
+      "&amp;"
+    )
+
+    .replace(
+      /</g,
+      "&lt;"
+    )
+
+    .replace(
+      />/g,
+      "&gt;"
+    )
+
+    .replace(
+      /"/g,
+      "&quot;"
+    )
+
+    .replace(
+      /'/g,
+      "&#039;"
+    );
+
+}
+
+
+/* ==========================================================
+   NORMALIZAR TEXTO
+========================================================== */
+
+function normalizarTexto(
+  valor
+){
+
+  return String(
+    valor || ""
+  )
+
+    .toLowerCase()
+
+    .normalize(
+      "NFD"
+    )
+
+    .replace(
+      /[\u0300-\u036f]/g,
+      ""
+    )
+
+    .replace(
+      /\s+/g,
+      " "
+    )
+
+    .trim();
+
+}
+
+
+/* ==========================================================
+   TEXTO DEL SPINNER
+========================================================== */
+
+function setSpinnerTexto(
+  txt
+){
+
+  var el =
+    document.getElementById(
+      "spinnerTexto"
+    );
+
+
+  if(el){
+
+    el.textContent =
+      txt ||
+      "Cargando...";
+
+  }
+
+}
+
+
+/* ==========================================================
+   INICIO DEL MÓDULO
+========================================================== */
+
+function initCalificaciones(){
+
+  console.log(
+    "=== INIT CALIFICACIONES ==="
+  );
+
+  iniciarCalificaciones();
+
+}
+
+
+/* ==========================================================
+   INICIAR CALIFICACIONES
+========================================================== */
+
+function iniciarCalificaciones(){
+
+  console.log(
+    "=== INICIANDO CALIFICACIONES ==="
+  );
+
+
+  console.log(
+    "TOKEN:",
+    window.SIGED_TOKEN
+  );
+
+
+  limpiarSelect(
+    "curso"
+  );
+
+  limpiarSelect(
+    "asignatura"
+  );
+
+
+  var ciclo =
+    document.getElementById(
+      "ciclo"
+    );
+
+
+  if(ciclo){
+
+    ciclo.value =
+      "";
+
+  }
+
+
+  limpiarTabla();
+
+  mostrar("");
+
+  showSpinner(
+    "Cargando asignaciones..."
+  );
+
+
+  google.script.run
+
+    .withSuccessHandler(
+      function(res){
+
+        hideSpinner();
+
+
+        if(
+          !res ||
+          !res.ok
+        ){
+
+          mostrar(
+
+            res?.msg ||
+
+            "No se pudieron cargar las asignaciones.",
+
+            true
+
+          );
+
+          return;
+
+        }
+
+
+        window.SIGED_CALIFICACIONES
+          .ASIGNACIONES =
+
+          Array.isArray(
+            res.data?.asignaciones
+          )
+
+          ?
+
+          res.data.asignaciones
+
+          :
+
+          [];
+
+
+        if(
+          window.SIGED_CALIFICACIONES
+            .ASIGNACIONES
+            .length === 0
+        ){
+
+          mostrar(
+            "No posee cursos asignados.",
+            true
+          );
+
+          return;
+
+        }
+
+
+        cargarCursosDocente();
+
+      }
+    )
+
+    .withFailureHandler(
+      function(err){
+
+        hideSpinner();
+
+
+        console.error(
+          "ERROR FORMULARIO:",
+          err
+        );
+
+
+        mostrar(
+
+          err?.message ||
+
+          "Error al cargar asignaciones.",
+
+          true
+
+        );
+
+      }
+    )
+
+    .apiCalificacionesDocenteGetFormulario(
+      window.SIGED_TOKEN
+    );
+
+}
+
+
+/* ==========================================================
+   INICIALIZAR CURSOS
+========================================================== */
+
+function inicializarCursosDocente(){
+
+  cargarCursosDocente();
+
+}
+
+
+/* ==========================================================
+   CARGAR CURSOS DEL DOCENTE
+========================================================== */
+
+function cargarCursosDocente(){
+
+  console.log(
+    "ENTRO cargarCursosDocente"
+  );
+
+
+  console.log(
+    "ASIGNACIONES:",
+    window.SIGED_CALIFICACIONES
+      .ASIGNACIONES
+  );
+
+
+  var combo =
+    document.getElementById(
+      "curso"
+    );
+
+
+  if(!combo){
+
+    console.error(
+      "No existe el select #curso."
+    );
+
+    return;
+
+  }
+
+
+  limpiarSelect(
+    "curso"
+  );
+
+
+  var cursos = [
+
+    ...new Set(
+
+      window.SIGED_CALIFICACIONES
+        .ASIGNACIONES
+
+        .map(
+          function(x){
+
+            return String(
+              x.curso ||
+              ""
+            ).trim();
+
+          }
+        )
+
+        .filter(
+          Boolean
+        )
+
+    )
+
+  ]
+
+
+    .sort(
+      function(a,b){
+
+        return a.localeCompare(
+          b,
+          "es"
+        );
+
+      }
+    );
+
+
+  cursos.forEach(
+    function(curso){
+
+      var option =
+        document.createElement(
+          "option"
+        );
+
+
+      option.value =
+        curso;
+
+      option.textContent =
+        curso;
+
+
+      combo.appendChild(
+        option
+      );
+
+    }
+  );
+
+
+  if(
+    cursos.length === 1
+  ){
+
+    combo.value =
+      cursos[0];
+
+    cargarMateriasCurso();
+
+  }
+
+}
+
+
+/* ==========================================================
+   CAMBIO DE CURSO
+========================================================== */
+
+function onCursoChange(){
+
+  cargarMateriasCurso();
+
+}
+
+
+/* ==========================================================
+   CARGAR ASIGNACIONES
+========================================================== */
+
+function cargarAsignacionesDocente(){
+
+  showSpinner(
+    "Cargando asignaciones..."
+  );
+
+
+  google.script.run
+
+    .withSuccessHandler(
+      function(res){
+
+        hideSpinner();
+
+
+        if(
+          !res ||
+          !res.ok
+        ){
+
+          mostrar(
+
+            res?.msg ||
+
+            "No se pudieron cargar las asignaciones.",
+
+            true
+
+          );
+
+          return;
+
+        }
+
+
+        window.SIGED_CALIFICACIONES
+          .ASIGNACIONES =
+
+          Array.isArray(
+            res.data?.asignaciones
+          )
+
+          ?
+
+          res.data.asignaciones
+
+          :
+
+          [];
+
+
+        if(
+          window.SIGED_CALIFICACIONES
+            .ASIGNACIONES
+            .length === 0
+        ){
+
+          mostrar(
+            "No posee cursos asignados.",
+            true
+          );
+
+          return;
+
+        }
+
+
+        inicializarCursosDocente();
+
+      }
+    )
+
+    .withFailureHandler(
+      function(err){
+
+        hideSpinner();
+
+
+        mostrar(
+
+          err?.message ||
+
+          "Error al cargar asignaciones.",
+
+          true
+
+        );
+
+      }
+    )
+
+    .apiDocenteGetAsignaciones(
+      window.SIGED_TOKEN
+    );
+
+}
+
+
+/* ==========================================================
+   ESPACIOS DE ARTICULACIÓN
+========================================================== */
+
+function anioCurso(curso){
+  var m = String(curso || "").match(/\d+/);
+  return m ? Number(m[0]) : 0;
+}
+
+function asignaturaVisible(curso, materia){
+  var m = String(materia || "").trim();
+  if (!m) return "";
+  if (!/\(\s*articulacion\s*\)/.test(normalizarTexto(m))) return m;
+
+  var anio = anioCurso(curso);
+  if (anio === 2) {
+    return m.replace(/\s*\(\s*articulaci[oó]n\s*\)\s*/gi, " ")
+            .replace(/\s+/g, " ").trim();
+  }
+  if (anio === 5 || anio === 6) return "";
+  return m;
+}
+
+/* Sin duplicados aunque cambien mayúsculas o tildes */
+function sinDuplicados(lista){
+  var vistos = {};
+  return lista.filter(function(m){
+    var k = normalizarTexto(m);
+    if (!k || vistos[k]) return false;
+    vistos[k] = true;
+    return true;
+  });
+}
+
+
+/* ==========================================================
+   CARGAR MATERIAS
+========================================================== */
+
+function cargarMateriasCurso(){
+
+  var curso =
+    document.getElementById(
+      "curso"
+    )?.value || "";
+
+
+  limpiarSelect(
+    "asignatura"
+  );
+
+
+  var ciclo =
+    document.getElementById(
+      "ciclo"
+    );
+
+
+  if(ciclo){
+
+    ciclo.value =
+      "";
+
+  }
+
+
+  limpiarTabla();
+
+
+  if(!curso){
+
+    return;
+
+  }
+
+
+  var materias =
+
+    window.SIGED_CALIFICACIONES
+      .ASIGNACIONES
+
+      .filter(
+        function(a){
+
+          return String(
+            a.curso ||
+            ""
+          ).trim() === curso;
+
+        }
+      )
+
+      .map(
+        function(a){
+
+          return String(
+            a.asignatura ||
+            ""
+          ).trim();
+
+        }
+      )
+
+      .filter(
+        Boolean
+      );
+
+
+  // Espacios de articulación:
+  //   2° año   → "Biología (Articulación)" se muestra como "Biología"
+  //   5° y 6°  → no se muestran
+  materias = materias
+    .map(function(m){ return asignaturaVisible(curso, m); })
+    .filter(Boolean);
+
+  materias = sinDuplicados(materias);
+
+    // 1° año: unificar variantes con paréntesis
+  if (/^1[°º ]/.test(curso)) {
+
+    materias = materias.map(function(m){
+
+      var n = normalizarTexto(m);
+
+      if (n.indexOf("ciencias sociales") === 0) return "Ciencias Sociales";
+      if (n.indexOf("ciencias naturales") === 0) return "Ciencias Naturales";
+
+      return m;
+
+    });
+
+    materias = sinDuplicados(materias);
+
+  }
+  
+  aplicarReglasEspeciales(
+    curso,
+    materias
+  );
+
+  materias = sinDuplicados(materias);
+
+
+  materias.sort(
+    function(a,b){
+
+      return a.localeCompare(
+        b,
+        "es"
+      );
+
+    }
+  );
+
+
+  var sel =
+    document.getElementById(
+      "asignatura"
+    );
+
+
+  if(!sel){
+
+    return;
+
+  }
+
+
+  materias.forEach(
+    function(materia){
+
+      var option =
+        document.createElement(
+          "option"
+        );
+
+
+      option.value =
+        materia;
+
+      option.textContent =
+        materia;
+
+
+      sel.appendChild(
+        option
+      );
+
+    }
+  );
+
+
+  if(
+    materias.length === 1
+  ){
+
+    sel.value =
+      materias[0];
+
+    onAsignaturaChange();
+
+  }
+
+}
+
+
+/* ==========================================================
+   CAMBIO DE ASIGNATURA
+========================================================== */
+
+function onAsignaturaChange(){
+
+  var curso =
+    document.getElementById(
+      "curso"
+    )?.value || "";
+
+
+  var asignatura =
+    document.getElementById(
+      "asignatura"
+    )?.value || "";
+
+
+  var ciclo =
+    document.getElementById(
+      "ciclo"
+    );
+
+
+  if(ciclo){
+
+    ciclo.value =
+      "";
+
+  }
+
+
+  limpiarTabla();
+
+
+  if(
+    !curso ||
+    !asignatura
+  ){
+
+    return;
+
+  }
+
+
+  cargarCiclosLectivos(
+    curso,
+    asignatura
+  );
+
+}
+
+
+/* ==========================================================
+   REGLAS ESPECIALES
+========================================================== */
+
+function aplicarReglasEspeciales(
+  curso,
+  materias
+){
+
+  var materiasNorm =
+
+    materias.map(
+      normalizarTexto
+    );
+
+
+  var esPrimero =
+    /^1[°º ]/.test(
+      curso
+    );
+
+
+  var esSegundo =
+    /^2[°º ]/.test(
+      curso
+    );
+
+
+  /* ========================================================
+     2° AÑO
+  ======================================================== */
+
+  if(esSegundo){
+
+    var tieneNaturales =
+
+      materiasNorm.some(
+        function(m){
+
+          return (
+
+            m.includes(
+              "biologia"
+            )
+
+            ||
+
+            m.includes(
+              "fisicoquimica"
+            )
+
+          );
+
+        }
+      );
+
+
+    var tieneSociales =
+
+      materiasNorm.some(
+        function(m){
+
+          return (
+
+            m.includes(
+              "historia"
+            )
+
+            ||
+
+            m.includes(
+              "geografia"
+            )
+
+          );
+
+        }
+      );
+
+
+    if(
+      tieneNaturales &&
+      materiasNorm.indexOf("ciencias naturales") === -1
+    ){
+
+      materias.push(
+        "Ciencias Naturales"
+      );
+
+    }
+
+
+    if(
+      tieneSociales &&
+      materiasNorm.indexOf("ciencias sociales") === -1
+    ){
+
+      materias.push(
+        "Ciencias Sociales"
+      );
+
+    }
+
+  }
+
+
+  /* ========================================================
+     1° AÑO
+  ======================================================== */
+
+  if(esPrimero){
+
+    var tieneArtistica =
+
+      materiasNorm.some(
+        function(m){
+
+          return (
+
+            m.includes(
+              "artes visuales"
+            )
+
+            ||
+
+            m.includes(
+              "musica"
+            )
+
+          );
+
+        }
+      );
+
+
+    // El servidor ya envía "Lenguajes Artísticos" junto con Música /
+    // Artes Visuales. Sólo se agrega si no vino (sin importar mayúsculas
+    // ni tildes) para no duplicar la opción.
+    if(
+      tieneArtistica &&
+      materiasNorm.indexOf("lenguajes artisticos") === -1
+    ){
+
+      materias.push(
+        "Lenguajes Artísticos"
+      );
+
+    }
+
+  }
+
+}
+
+
+/* ==========================================================
+   CICLO LECTIVO ACTUAL
+========================================================== */
+
+function obtenerCicloLectivoActual(){
+
+  var hoy =
+    new Date();
+
+
+  var anio =
+    hoy.getFullYear();
+
+
+  var marzo =
+    new Date(
+      anio,
+      2,
+      1
+    );
+
+
+  var primerDiaHabil =
+    new Date(
+      marzo
+    );
+
+
+  while(
+
+    primerDiaHabil.getDay() === 0 ||
+
+    primerDiaHabil.getDay() === 6
+
+  ){
+
+    primerDiaHabil.setDate(
+      primerDiaHabil.getDate() + 1
+    );
+
+  }
+
+
+  return hoy >= primerDiaHabil
+
+    ?
+
+    String(anio)
+
+    :
+
+    String(
+      anio - 1
+    );
+
+}
+
+
+/* ==========================================================
+   CARGAR CICLOS LECTIVOS
+========================================================== */
+
+function cargarCiclosLectivos(
+  curso = "",
+  asignatura = ""
+){
+
+  if(
+    !curso ||
+    !asignatura
+  ){
+
+    return;
+
+  }
+
+
+  var ciclo =
+    document.getElementById(
+      "ciclo"
+    );
+
+
+  if(ciclo){
+
+    ciclo.value =
+      "";
+
+  }
+
+
+  mostrar("");
+
+
+  showSpinner(
+    "Cargando ciclos lectivos..."
+  );
+
+
+  setTimeout(
+    function(){
+
+      google.script.run
+
+        .withSuccessHandler(
+          function(res){
+
+            hideSpinner();
+
+
+            var ciclos =
+
+              res &&
+
+              res.data &&
+
+              Array.isArray(
+                res.data.ciclos
+              )
+
+              ?
+
+              res.data.ciclos
+
+              :
+
+              [];
+
+
+            if(
+              !ciclos.length
+            ){
+
+              mostrar(
+
+                "No existen ciclos lectivos para este curso.",
+
+                true
+
+              );
+
+              return;
+
+            }
+
+
+            var sel =
+              document.getElementById(
+                "ciclo"
+              );
+
+
+            if(!sel){
+
+              return;
+
+            }
+
+
+            sel.innerHTML =
+              '<option value="">Seleccionar</option>';
+
+
+            ciclos.forEach(
+              function(cicloValor){
+
+                var option =
+                  document.createElement(
+                    "option"
+                  );
+
+
+                option.value =
+                  cicloValor;
+
+                option.textContent =
+                  cicloValor;
+
+
+                sel.appendChild(
+                  option
+                );
+
+              }
+            );
+
+
+            var cicloActual =
+              obtenerCicloLectivoActual();
+
+
+            if(
+              ciclos.includes(
+                cicloActual
+              )
+            ){
+
+              sel.value =
+                cicloActual;
+
+            }
+            else{
+
+              sel.value =
+                ciclos[
+                  ciclos.length - 1
+                ];
+
+            }
+
+          }
+        )
+
+        .withFailureHandler(
+          function(err){
+
+            hideSpinner();
+
+
+            console.error(
+              "ERROR CICLOS:",
+              err
+            );
+
+
+            mostrar(
+
+              err?.message ||
+
+              "Error al cargar ciclos lectivos.",
+
+              true
+
+            );
+
+          }
+        )
+
+        .apiDocenteGetCiclosLectivosDisponibles({
+
+          token:
+            window.SIGED_TOKEN,
+
+          curso:
+            curso,
+
+          asignatura:
+            asignatura
+
+        });
+
+    },
+
+    80
+
+  );
+
+}
+
+
+
+/* ==========================================================
+   BUSCAR / CARGAR PLANILLA
+========================================================== */
+
+function buscar() {
+
+  if (CAL_CARGANDO || uiBloqueada) {
+    return;
+  }
+
+  var curso =
+    document.getElementById("curso")?.value.trim() || "";
+
+  var asignatura =
+    document.getElementById("asignatura")?.value.trim() || "";
+
+  var ciclo =
+    document.getElementById("ciclo")?.value.trim() || "";
+
+  if (!curso || !asignatura || !ciclo) {
+
+    mostrar(
+      "Seleccioná curso, asignatura y ciclo lectivo.",
+      true
+    );
+
+    return;
+  }
+
+  CAL_CARGANDO = true;
+  window.CAL_CARGANDO = true;
+
+  mostrar("");
+  limpiarTabla();
+
+  ejecutarConSpinner(
+    "Cargando planilla...",
+    function() {
+
+      google.script.run
+
+        .withSuccessHandler(function(res) {
+
+          try {
+
+            console.log(
+              "RESPUESTA apiCalificacionesDocenteGetPlanilla:",
+              res
+            );
+
+            if (!res || !res.ok || !res.data) {
+
+              mostrar(
+                res?.msg ||
+                "No fue posible cargar la planilla.",
+                true
+              );
+
+              return;
+            }
+
+            var data = res.data;
+
+            // --------------------------------------------------
+            // VALIDAR ESTRUCTURA
+            // --------------------------------------------------
+
+            if (
+              !Array.isArray(data.estudiantes) ||
+              !Array.isArray(data.subheaders)
+            ) {
+
+              console.error(
+                "Estructura incorrecta de planilla:",
+                data
+              );
+
+              mostrar(
+                "La planilla recibida tiene una estructura incorrecta.",
+                true
+              );
+
+              return;
+            }
+
+            // --------------------------------------------------
+            // NORMALIZAR CONTEXTO
+            // --------------------------------------------------
+
+            window.SIGED_CALIFICACIONES =
+              window.SIGED_CALIFICACIONES || {};
+
+            window.SIGED_CALIFICACIONES.CTX = {
+
+              ...data,
+
+              estudiantes: data.estudiantes,
+
+              subheaders: data.subheaders,
+
+              editables: Array.isArray(data.editables)
+                ? data.editables
+                : []
+
+            };
+
+            var ctx =
+              window.SIGED_CALIFICACIONES.CTX;
+
+            // --------------------------------------------------
+            // DIAGNÓSTICO DEF
+            // --------------------------------------------------
+
+            console.log(
+              "ASIGNATURA:",
+              asignatura
+            );
+
+            console.log(
+              "SUBHEADERS:",
+              ctx.subheaders
+            );
+
+           console.log("ÍNDICE DEF:", ctx.indiceDef);
+
+            console.log(
+              "PRIMER ESTUDIANTE:",
+              ctx.estudiantes[0]
+            );
+
+            console.log(
+              "NOTAS PRIMER ESTUDIANTE:",
+              ctx.estudiantes[0]?.notas
+            );
+
+            // --------------------------------------------------
+            // RENDERIZAR
+            // --------------------------------------------------
+
+            renderTabla();
+
+            requestAnimationFrame(function() {
+
+              var tabla =
+                document.getElementById("tabla");
+
+              if (tabla) {
+
+                tabla.scrollIntoView({
+                  block: "start"
+                });
+
+              }
+
+            });
+
+          }
+          catch (e) {
+
+            console.error(
+              "Error renderizando planilla:",
+              e
+            );
+
+            mostrar(
+              "Error al mostrar la planilla.",
+              true
+            );
+
+          }
+          finally {
+
+            hideSpinner();
+
+            CAL_CARGANDO = false;
+            window.CAL_CARGANDO = false;
+
+          }
+
+        })
+
+        .withFailureHandler(function(err) {
+
+          console.error(
+            "Error Apps Script:",
+            err
+          );
+
+          hideSpinner();
+
+          CAL_CARGANDO = false;
+          window.CAL_CARGANDO = false;
+
+          mostrar(
+            err?.message ||
+            "Error al cargar la planilla.",
+            true
+          );
+
+        })
+
+        .apiCalifDocenteGetPlanillaV2({
+
+  token: window.SIGED_TOKEN,
+
+  curso: curso,
+
+  ciclo: ciclo,
+
+  asignatura: asignatura
+
+});
+
+    }
+  );
+
+}
+
+
+/* ==========================================================
+   RENDER SELECT NOTA
+========================================================== */
+
+function renderSelectNota(
+  obj
+){
+
+  var value =
+    obj.value;
+
+  var idx =
+    obj.idx;
+
+  var editable =
+    obj.editable;
+
+  var isConceptual =
+    obj.isConceptual;
+
+
+  return `
+
+    <input
+
+      class="nota"
+
+      data-idx="${idx}"
+
+      type="text"
+
+      inputmode="numeric"
+
+      autocomplete="off"
+
+      list="${
+        isConceptual
+
+          ?
+
+          "notasConceptuales"
+
+          :
+
+          "notasNumericas"
+      }"
+
+      value="${escapeHtml(
+        value || ""
+      )}"
+
+      ${editable ? "" : "disabled"}
+
+    >
+
+  `;
+
+}
+
+
+/* ==========================================================
+   DETERMINAR COLUMNA CONCEPTUAL
+========================================================== */
+
+function esConceptualColumna(
+  obj
+){
+
+  var isEis =
+    !!obj.isEis;
+
+  var header =
+    obj.header;
+
+
+  if(isEis){
+
+    return true;
+
+  }
+
+
+  var h =
+    normalizarTexto(
+      header
+    );
+
+
+  return (
+
+    h.includes(
+      "1er b"
+    )
+
+    ||
+
+    h.includes(
+      "1 b"
+    )
+
+    ||
+
+    h.includes(
+      "3er b"
+    )
+
+    ||
+
+    h.includes(
+      "3 b"
+    )
+
+    ||
+
+    h.includes(
+      "3do"
+    )
+
+    &&
+
+    h.includes(
+      "b"
+    )
+
+  );
+
+}
+
+function esHeaderDef(h){
+  var t = String(h || "")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .trim().toUpperCase()
+    .replace(/[.\-_]+/g, " ").replace(/\s+/g, " ");
+  return ["DEF","DEF RESPUESTA","DEFINITIVA",
+          "CALIFICACION DEFINITIVA","CALIFICACION DEF"].indexOf(t) >= 0;
+}
+
+function idxHeader(subheaders, nombre){
+  return subheaders.findIndex(function(h){
+    return String(h || "").trim().toUpperCase() === nombre;
+  });
+}
+
+function calcDefCliente(isEis, final, dic, feb){
+
+  function info(v){
+    var t = String(v === null || v === undefined ? "" : v)
+      .trim().toUpperCase();
+
+    if (t === "") return { vacia:true, aprobada:false, valor:"" };
+
+    var n = Number(t.replace(",", "."));
+    if (isFinite(n)) return { vacia:false, aprobada:n >= 6, valor:n };
+
+    return {
+      vacia:false,
+      aprobada:["S","MB","B"].indexOf(t) >= 0,
+      valor:t
+    };
+  }
+
+  var f = info(final), d = info(dic), b = info(feb);
+
+  if (f.aprobada) return f.valor;
+  if (d.aprobada) return d.valor;
+  if (!b.vacia)   return b.valor;
+
+  return "";
+}
+
+/* ==========================================================
+   RECALCULAR DEF DE UNA FILA (en pantalla)
+========================================================== */
+
+function recalcularDefFila(tr){
+
+  var ctx = window.SIGED_CALIFICACIONES.CTX;
+
+  if (!tr || !ctx || ctx.indiceDef < 0) return;
+
+  var get = function(i){
+    if (i < 0) return "";
+    var el = tr.querySelector('[data-idx="' + i + '"]');
+    return el ? el.value : "";
+  };
+
+  var def = calcDefCliente(
+    !!ctx.esEIS,
+    get(idxHeader(ctx.subheaders, "FINAL")),
+    get(idxHeader(ctx.subheaders, "DIC")),
+    get(idxHeader(ctx.subheaders, "FEB"))
+  );
+
+  var span = tr.querySelector(".valor-def");
+
+  if (span) span.textContent = def;
+
+}
+
+
+/* ==========================================================
+   RENDER TABLA
+========================================================== */
+
+function renderTabla() {
+
+  var ctx = window.SIGED_CALIFICACIONES.CTX;
+
+  if (
+    !ctx ||
+    !Array.isArray(ctx.estudiantes) ||
+    !Array.isArray(ctx.subheaders)
+  ) {
+    limpiarTabla();
+    return;
+  }
+
+  // ============================================================
+  // 1. IDENTIFICAR COLUMNA DEF Y COLUMNAS EDITABLES
+  // ============================================================
+
+  var indiceDef =
+    (typeof ctx.indiceDef === "number" && ctx.indiceDef >= 0)
+      ? ctx.indiceDef
+      : ctx.subheaders.findIndex(esHeaderDef);
+
+  ctx.indiceDef = indiceDef;
+
+  if (!Array.isArray(ctx.editables) || !ctx.editables.length) {
+
+    ctx.editables = ctx.subheaders
+      .map(function(_, i){ return i; })
+      .filter(function(i){ return i !== indiceDef; });
+
+  }
+
+  // ============================================================
+  // 2. ENCABEZADOS
+  // ============================================================
+
+  var html = `
+    <table>
+      <thead>
+        <tr>
+          <th>Legajo</th>
+          <th>Apellido y Nombre</th>
+          <th>DNI</th>
+  `;
+
+  ctx.subheaders.forEach(function(header, i) {
+
+    var esDef = i === indiceDef;
+
+    html += `
+      <th class="${esDef ? "th-def" : ""}">
+        ${escapeHtml(header)}
+      </th>
+    `;
+
+  });
+
+  html += `
+        </tr>
+      </thead>
+      <tbody>
+  `;
+
+  // ============================================================
+  // 3. FILAS DE ESTUDIANTES
+  // ============================================================
+
+  ctx.estudiantes.forEach(function(est) {
+
+    var pase = !!est.pase;
+
+    var notas = Array.isArray(est.notas)
+      ? est.notas
+      : [];
+
+    html += `
+      <tr
+        data-legajo="${escapeHtml(est.legajo)}"
+        class="${pase ? "paseRow" : ""}"
+      >
+        <td>${escapeHtml(est.legajo)}</td>
+
+        <td class="name">
+          ${escapeHtml(est.nombre)}
+          ${pase ? `<span class="badgePase">PASE</span>` : ""}
+        </td>
+
+        <td>${escapeHtml(est.dni)}</td>
+    `;
+
+    // ==========================================================
+    // 4. COLUMNAS DE CALIFICACIONES
+    // ==========================================================
+
+    ctx.subheaders.forEach(function(header, i) {
+
+      var esDef = i === indiceDef;
+
+      var nota =
+        (notas[i] !== undefined && notas[i] !== null)
+          ? notas[i]
+          : "";
+
+      // --------------------------------------------------------
+      // DEF: SOLO LECTURA
+      // --------------------------------------------------------
+
+      if (esDef) {
+
+        var valorDef = nota;
+
+        if (
+          valorDef === "" ||
+          valorDef === null ||
+          valorDef === undefined
+        ) {
+          valorDef =
+            est.def ??
+            est.definitiva ??
+            "";
+        }
+
+        html += `
+          <td class="celda-def">
+            <span
+              class="valor-def"
+              aria-label="Calificación definitiva"
+              title="Calificación definitiva"
+            >${escapeHtml(valorDef)}</span>
+          </td>
+        `;
+
+        return;
+
+      }
+
+      // --------------------------------------------------------
+      // RESTO DE LAS COLUMNAS
+      // --------------------------------------------------------
+
+      var editable =
+        Array.isArray(ctx.editables) &&
+        ctx.editables.includes(i) &&
+        !pase;
+
+      var conceptual = esConceptualColumna({
+        isEis: !!ctx.esEIS,
+        header: header
+      });
+
+      html += `
+        <td>
+          ${renderSelectNota({
+            value: nota,
+            idx: i,
+            editable: editable,
+            isConceptual: conceptual
+          })}
+        </td>
+      `;
+
+    });
+
+    html += `</tr>`;
+
+  });
+
+  // ============================================================
+  // 5. CIERRE DE TABLA
+  // ============================================================
+
+  html += `
+      </tbody>
+    </table>
+  `;
+
+  // ============================================================
+  // 6. INSERTAR TABLA Y ACTIVAR RECÁLCULO DE DEF
+  // ============================================================
+
+  var tabla = document.getElementById("tabla");
+
+  if (!tabla) {
+    console.error("No existe el contenedor #tabla.");
+    return;
+  }
+
+  requestAnimationFrame(function() {
+
+    tabla.innerHTML = html;
+
+    tabla.querySelectorAll("input.nota").forEach(function(inp){
+
+      var recalcular = function(){
+        recalcularDefFila(inp.closest("tr"));
+      };
+
+      inp.addEventListener("input", recalcular);
+      inp.addEventListener("change", recalcular);
+
+    });
+
+    // ==========================================================
+    // 7. SINCRONIZAR SCROLL HORIZONTAL
+    // ==========================================================
+
+    var top = document.getElementById("ltScrollTop");
+    var bottom = document.querySelector(".lt-scroll-wrapper");
+    var inner = document.getElementById("ltScrollTopInner");
+
+    if (top && bottom && inner) {
+
+      inner.style.width = bottom.scrollWidth + "px";
+
+      top.onscroll = function() {
+        bottom.scrollLeft = top.scrollLeft;
+      };
+
+      bottom.onscroll = function() {
+        top.scrollLeft = bottom.scrollLeft;
+      };
+
+    }
+
+  });
+
+}
+
+
+
+/* ==========================================================
+   LIMPIAR TABLA
+========================================================== */
+
+function limpiarTabla(){
+
+  window.SIGED_CALIFICACIONES
+    .CTX = null;
+
+
+  var tabla =
+    document.getElementById(
+      "tabla"
+    );
+
+
+  if(tabla){
+
+    tabla.innerHTML =
+      "";
+
+  }
+
+}
+
+
+/* ==========================================================
+   CERRAR PLANILLA
+========================================================== */
+
+function cerrarTabla(){
+
+  limpiarTabla();
+
+
+  var ciclo =
+    document.getElementById(
+      "ciclo"
+    );
+
+
+  if(ciclo){
+
+    ciclo.value =
+      "";
+
+  }
+
+}
+
+
+/* ==========================================================
+   OBTENER DATOS DE TABLA
+========================================================== */
+function obtenerDatosTabla(){
+
+  var datos = [];
+
+  document.querySelectorAll("tr[data-legajo]").forEach(function(tr){
+
+    if (tr.classList.contains("paseRow")) {
+      return;
+    }
+
+    var legajo = tr.dataset.legajo;
+
+    var notas = [];
+
+    tr.querySelectorAll("[data-idx]").forEach(function(ctrl){
+  var v = String(ctrl.value || "").trim();
+  var n = Number(v.replace(",", "."));
+  notas[Number(ctrl.dataset.idx)] =
+    (v !== "" && !isFinite(n)) ? v.toUpperCase() : v;
+});
+   
+
+    datos.push({
+      legajo: legajo,
+      notas: notas
+    });
+
+  });
+
+  return datos;
+}
+
+/* ==========================================================
+   GUARDAR CALIFICACIONES
+========================================================== */
+
+function guardar(){
+
+  if(
+    CAL_GUARDANDO
+  ){
+
+    return;
+
+  }
+
+
+  if(
+    uiBloqueada
+  ){
+
+    return;
+
+  }
+
+
+  var ctx =
+    window.SIGED_CALIFICACIONES
+      .CTX;
+
+
+  if(!ctx){
+
+    mostrar(
+      "Primero cargá una planilla.",
+      true
+    );
+
+    return;
+
+  }
+
+
+  var data =
+    obtenerDatosTabla();
+
+
+  if(
+    !data ||
+    !data.length
+  ){
+
+    mostrar(
+      "No hay calificaciones para guardar.",
+      true
+    );
+
+    return;
+
+  }
+
+
+  CAL_GUARDANDO =
+    true;
+
+  window.CAL_GUARDANDO =
+    true;
+
+
+  mostrar("");
+
+
+  ejecutarConSpinner(
+    "Guardando calificaciones...",
+    function(){
+
+      google.script.run
+
+        .withSuccessHandler(
+          function(res){
+
+            try{
+
+              console.log(
+                "RESPUESTA GUARDAR:",
+                res
+              );
+
+
+              if(
+                !res ||
+                !res.ok
+              ){
+
+                mostrar(
+
+                  res?.msg ||
+
+                  "No fue posible guardar.",
+
+                  true
+
+                );
+
+                return;
+
+              }
+
+
+              mostrarTemporal(
+
+                res.msg ||
+
+                "Calificaciones guardadas correctamente."
+
+              );
+
+
+              cerrarTabla();
+
+            }
+            catch(e){
+
+              console.error(
+                "Error procesando respuesta:",
+                e
+              );
+
+
+              mostrar(
+                "Se guardaron los datos, pero ocurrió un error al actualizar la pantalla.",
+                true
+              );
+
+            }
+            finally{
+
+              CAL_GUARDANDO =
+                false;
+
+              window.CAL_GUARDANDO =
+                false;
+
+              hideSpinner();
+
+            }
+
+          }
+        )
+
+        .withFailureHandler(
+          function(err){
+
+            console.error(
+              "ERROR GUARDAR:",
+              err
+            );
+
+
+            CAL_GUARDANDO =
+              false;
+
+            window.CAL_GUARDANDO =
+              false;
+
+
+            hideSpinner();
+
+
+            mostrar(
+
+              err?.message ||
+
+              "Error al guardar calificaciones.",
+
+              true
+
+            );
+
+          }
+        )
+
+        .apiCalificacionesDocenteGuardar({
+
+          token:
+            window.SIGED_TOKEN,
+
+          curso:
+            ctx.curso,
+
+          ciclo:
+            ctx.ciclo,
+
+          asignatura:
+
+            ctx.asignaturaReal ||
+
+            ctx.asignatura,
+
+          cols:
+            ctx.cols,
+
+          data:
+            data
+
+        });
+
+    }
+
+  );
+
+}
+
+
+/* ==========================================================
+   MENSAJES
+========================================================== */
+
+function mostrar(
+  texto,
+  esError = false
+){
+
+  var msg =
+    document.getElementById(
+      "msg"
+    );
+
+
+  if(!msg){
+
+    return;
+
+  }
+
+
+  msg.textContent =
+    texto || "";
+
+
+  if(!texto){
+
+    msg.className =
+      "msg";
+
+    return;
+
+  }
+
+
+  msg.className =
+    "msg " +
+
+    (
+
+      esError
+        ? "err"
+        : "ok"
+
+    );
+
+}
+
+
+/* ==========================================================
+   MENSAJE TEMPORAL
+========================================================== */
+
+function mostrarTemporal(
+  texto,
+  tiempo = 3000
+){
+
+  mostrar(
+    texto,
+    false
+  );
+
+
+  if(timerMensaje){
+
+    clearTimeout(
+      timerMensaje
+    );
+
+  }
+
+
+  timerMensaje =
+    setTimeout(
+      function(){
+
+        var msg =
+          document.getElementById(
+            "msg"
+          );
+
+
+        if(msg){
+
+          msg.textContent =
+            "";
+
+          msg.className =
+            "msg";
+
+        }
+
+      },
+      tiempo
+    );
+
+}
+
+
+/* ==========================================================
+   RESET COMPLETO
+========================================================== */
+
+function resetPantalla(){
+
+  limpiarTabla();
+
+
+  limpiarSelect(
+    "curso"
+  );
+
+
+  limpiarSelect(
+    "asignatura"
+  );
+
+
+  var ciclo =
+    document.getElementById(
+      "ciclo"
+    );
+
+
+  if(ciclo){
+
+    ciclo.value =
+      "";
+
+  }
+
+
+  window.SIGED_CALIFICACIONES
+    .ASIGNACIONES = [];
+
+
+  mostrar("");
+
+}
+
+
+/* ==========================================================
+   RECARGAR ASIGNACIONES
+========================================================== */
+
+function recargarAsignaciones(){
+
+  limpiarTabla();
+
+
+  window.SIGED_CALIFICACIONES
+    .ASIGNACIONES = [];
+
+
+  iniciarCalificaciones();
+
+}
+
+
+/* ==========================================================
+   VALIDAR CONTEXTO
+========================================================== */
+
+function hayPlanillaAbierta(){
+
+  return !!(
+    window.SIGED_CALIFICACIONES
+      .CTX
+  );
+
+}
+
+
+/* ==========================================================
+   EXPONER FUNCIÓN PRINCIPAL
+========================================================== */
+
+window.initCalificaciones =
+  initCalificaciones;
+
+
+/* ==========================================================
+   FIN
+========================================================== */
+
+</script>
+<script>SIGEDApp.arrancar("initCalificaciones");</script>
+</body>
+</html>

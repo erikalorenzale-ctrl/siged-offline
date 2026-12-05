@@ -1,0 +1,1784 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+<script src="../js/config.js"></script><script src="../js/db.js"></script><script src="../js/core.js"></script><script src="../js/shim.js"></script><script>SIGEDApp.modulo("agendaVicedirector");</script>
+
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+
+<title>Agenda del Vicedirector/a de Educación Secundaria</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+
+<style>
+
+:root{
+
+    --azul:#1E4A63;
+    --azulHover:#256B8F;
+    --gris:#D9D9D9;
+    --grisClaro:#EFEFEF;
+    --borde:#9E9E9E;
+    --fondo:#F4F7FA;
+    --texto:#263238;
+
+}
+
+*{
+
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Lato',sans-serif;
+
+}
+
+body{
+
+    background:var(--fondo);
+    padding:20px;
+    color:var(--texto);
+
+}
+
+.contenedor{
+
+    max-width:2200px;
+    margin:auto;
+
+}
+
+h1{
+
+    color:var(--azul);
+    font-size:28px;
+    margin-bottom:20px;
+
+}
+
+.card{
+
+    background:#FFF;
+    padding:20px;
+    border-radius:8px;
+    box-shadow:0 2px 10px rgba(0,0,0,.10);
+    margin-bottom:20px;
+    overflow:visible;
+
+}
+
+
+/*************************************************
+ PRIMERA FILA
+*************************************************/
+
+.fila{
+    display:flex;
+    flex-wrap:nowrap;
+    align-items:flex-end;
+    gap:14px;
+    width:100%;
+    justify-content:flex-start;
+}
+
+.campo{
+    display:flex;
+    flex-direction:column;
+    min-width:0;
+}
+
+.campo input,
+.campo select{
+    width:100%;
+    height:38px;
+}
+
+.campo-vicedirector{ flex: 2.5 1 0; }
+.campo-agenda{ flex: 1.4 1 0; }
+.campo-escuela{ flex: 2 1 0; }
+.campo-director{ flex: 2 1 0; }
+
+input[type=text],
+input[type=date],
+select{
+
+    width:100%;
+    height:38px;
+    padding:8px 10px;
+    border:1px solid #CFCFCF;
+    border-radius:5px;
+    font-size:14px;
+    background:#FFF;
+
+}
+textarea{
+
+    width:100%;
+    min-height:70px;
+    resize:vertical;
+    padding:8px;
+    border:1px solid #CFCFCF;
+    font-size:13px;
+
+}
+/*==========================================
+FILA DE FECHAS Y BOTONES
+==========================================*/
+
+.fila-acciones{
+
+    display:flex;
+    align-items:flex-end;
+    gap:12px;
+    flex-wrap:nowrap;
+    margin:20px 0;
+
+}
+
+.campo-fecha{
+
+    width:180px;
+    flex:none;
+
+}
+
+.campo-fecha label{
+
+    display:block;
+    margin-bottom:6px;
+    font-weight:700;
+    color:var(--azul);
+
+}
+
+.campo-fecha input{
+
+    width:100%;
+}
+
+/*------------------------------------------
+BOTONES
+------------------------------------------*/
+
+#btnBuscar,
+#btnGuardar{
+
+    height:40px;
+    padding:0 20px;
+
+    display:flex;
+    align-items:center;
+    justify-content:center;
+
+    white-space:nowrap;
+
+    border:none;
+    border-radius:6px;
+
+    cursor:pointer;
+
+    font-size:14px;
+    font-weight:bold;
+
+    background:var(--azul);
+    color:#FFF;
+
+    transition:.25s;
+
+}
+
+#btnBuscar:hover,
+#btnGuardar:hover{
+
+    background:var(--azulHover);
+
+}
+/*************************************************
+ BOTONES
+*************************************************/
+
+#btnGuardar,
+#btnBuscar{
+
+    background:var(--azul);
+    color:#FFF;
+    border:none;
+    border-radius:6px;
+    height:40px;
+    padding:0 18px;
+    cursor:pointer;
+    font-size:14px;
+    font-weight:bold;
+    transition:.20s;
+
+}
+
+#btnGuardar:hover,
+#btnBuscar:hover{
+
+    background:var(--azulHover);
+
+}
+
+/*************************************************
+ TABLA
+*************************************************/
+
+.contenedor-scroll-tabla{
+
+    width:100%;
+    overflow-x:auto;
+    overflow-y:auto;
+    max-height:70vh;
+    border:1px solid #DDD;
+
+}
+
+table{
+
+    min-width:1850px;
+    width:max-content;
+    border-collapse:collapse;
+    background:#FFF;
+
+}
+
+thead th{
+
+    position:sticky;
+    top:0;
+    z-index:20;
+
+}
+
+th{
+
+    border:1px solid var(--borde);
+    background:var(--gris);
+    padding:8px;
+    text-align:center;
+    vertical-align:middle;
+    font-size:12px;
+    line-height:1.25;
+    white-space:normal;
+    word-break:normal;
+
+}
+
+thead tr:nth-child(2){
+
+    background:var(--grisClaro);
+
+}
+
+td{
+
+    border:1px solid #C8C8C8;
+    padding:3px;
+    vertical-align:top;
+
+}
+
+.check{
+
+    text-align:center;
+
+}
+
+.check input{
+
+    width:18px;
+    height:18px;
+    cursor:pointer;
+
+}
+
+/*************************************************
+ ANCHO COLUMNAS
+*************************************************/
+
+#tablaAgenda th:nth-child(1){min-width:90px;}
+#tablaAgenda th:nth-child(2){min-width:130px;}
+#tablaAgenda th:nth-child(3){min-width:130px;}
+#tablaAgenda th:nth-child(4){min-width:110px;}
+#tablaAgenda th:nth-child(5){min-width:110px;}
+#tablaAgenda th:nth-child(6){min-width:150px;}
+#tablaAgenda th:nth-child(7){min-width:110px;}
+#tablaAgenda th:nth-child(8){min-width:180px;}
+#tablaAgenda th:nth-child(9){min-width:180px;}
+#tablaAgenda th:nth-child(10){min-width:120px;}
+#tablaAgenda th:nth-child(11){min-width:180px;}
+#tablaAgenda th:nth-child(12){min-width:230px;}
+#tablaAgenda th:nth-child(13){min-width:240px;}
+#tablaAgenda th:nth-child(14){min-width:280px;}
+
+/*************************************************
+ SCROLL
+*************************************************/
+
+.contenedor-scroll-tabla::-webkit-scrollbar{
+
+    height:12px;
+    width:12px;
+
+}
+
+.contenedor-scroll-tabla::-webkit-scrollbar-track{
+
+    background:#F2F7F8;
+
+}
+
+.contenedor-scroll-tabla::-webkit-scrollbar-thumb{
+
+    background:#BFD7DF;
+    border-radius:20px;
+
+}
+
+.contenedor-scroll-tabla::-webkit-scrollbar-thumb:hover{
+
+    background:#7FAFBD;
+
+}
+
+.contenedor-scroll-tabla{
+
+    scrollbar-width:thin;
+    scrollbar-color:#BFD7DF #F2F7F8;
+
+}
+
+/*************************************************
+ SPINNER
+*************************************************/
+
+#spinner{
+
+    display:none;
+    position:fixed;
+    inset:0;
+    background:rgba(255,255,255,.75);
+    justify-content:center;
+    align-items:center;
+    z-index:9999;
+
+}
+
+.loader{
+
+    width:55px;
+    height:55px;
+    border:6px solid var(--azul);
+    border-top-color:transparent;
+    border-radius:50%;
+    animation:giro 1s linear infinite;
+
+}
+
+@keyframes giro{
+
+    from{transform:rotate(0deg);}
+    to{transform:rotate(360deg);}
+
+}
+
+/*************************************************
+ MENSAJES
+*************************************************/
+
+.mensaje{
+
+    display:none;
+    padding:12px;
+    margin-top:15px;
+    border-radius:5px;
+    font-weight:bold;
+
+}
+
+.exito{
+
+    background:#D4EDDA;
+    color:#155724;
+
+}
+
+.error{
+
+    background:#F8D7DA;
+    color:#721C24;
+
+}
+
+/*************************************************
+ RESPONSIVE
+*************************************************/
+
+@media (max-width:1400px){
+
+    .fila{
+        grid-template-columns:1fr;
+    }
+
+    .campo{
+        width:100%;
+    }
+
+}
+
+</style>
+
+
+
+<!-- ===================== TEMA INSTITUCIONAL SIGED (igual a la plataforma) ===================== -->
+<style id="siged-tema">
+:root{
+  --c1:#1E4A63; --c2:#029CDC;
+  --az:#15374b; --az2:#1E4A63; --cel:#029CDC; --oro:#c8a24a;
+  --bg:#f2f5f8; --borde:#dbe3ea; --txt:#1d2b36; --txt2:#5b6b78;
+  --ok:#1b7f4f; --err:#b3261e;
+  --sombra:0 1px 2px rgba(16,40,58,.06),0 4px 14px rgba(16,40,58,.06);
+  --sombra2:0 2px 4px rgba(16,40,58,.08),0 10px 26px rgba(16,40,58,.12);
+}
+html,body{background:var(--bg)!important;}
+body{color:var(--txt);font-family:'Lato',sans-serif;font-size:15px;line-height:1.45;}
+body *{font-family:inherit;}
+
+/* ---------- Franja y pie institucional ---------- */
+.inst-strip{
+  display:flex;justify-content:space-between;gap:12px;
+  background:var(--az);color:#cfdde6;font-size:12px;letter-spacing:.04em;text-transform:uppercase;padding:6px 24px;
+}
+.inst-strip .f{text-transform:none;letter-spacing:0;}
+.inst-footer{margin-top:28px;padding:16px 24px;text-align:center;color:var(--txt2);font-size:12.5px;
+  border-top:1px solid var(--borde);background:#fff;}
+.inst-footer b{color:var(--az);}
+
+/* ---------- Encabezados de cada página ---------- */
+body > header, body > .header, #header, .siged-cab{
+  background:#fff!important;color:var(--txt)!important;
+  border-bottom:1px solid var(--borde)!important;position:relative;
+  box-shadow:0 1px 0 rgba(0,0,0,.02);
+}
+body > header::after, body > .header::after, .siged-cab::after{
+  content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;
+  background:linear-gradient(90deg,var(--az2) 0 60%,var(--cel) 60% 85%,var(--oro) 85% 100%);
+}
+body > header h1, body > .header h1, body > .header div[style*="font-size:20px"], #header h1{
+  color:var(--az)!important;font-weight:700;font-size:19px!important;
+}
+body > header p, body > .header div[style*="font-size:13px"]{color:var(--txt2)!important;opacity:1!important;}
+body > header img, body > .header img{
+  height:50px!important;width:50px!important;object-fit:contain;border-radius:50%!important;
+  background:#fff!important;padding:3px!important;border:1px solid var(--borde);
+}
+.sep{display:none;}
+
+/* ---------- Tarjetas ---------- */
+.card, .modulo-content, .menu-card, .blockGroup{
+  border-radius:12px!important;border:1px solid var(--borde);box-shadow:var(--sombra)!important;
+}
+.card{background:#fff;}
+h1,h2,h3{color:var(--az);}
+
+/* ---------- Campos ---------- */
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=button]):not([type=submit]),
+select, textarea{
+  border:1px solid #c9d6df!important;border-radius:8px!important;background:#fff;color:var(--txt);
+  font-size:14.5px;min-height:40px;
+}
+select[multiple]{min-height:96px;}
+textarea{min-height:80px;}
+input:focus, select:focus, textarea:focus{
+  outline:none!important;border-color:var(--cel)!important;box-shadow:0 0 0 3px rgba(2,156,220,.18)!important;
+}
+label{color:var(--az2);font-weight:700;font-size:13.5px;}
+input[type=checkbox], input[type=radio]{accent-color:var(--az2);}
+
+/* ---------- Botones ---------- */
+button{
+  border-radius:8px!important;font-weight:700;font-size:14px;cursor:pointer;
+  min-height:40px;transition:filter .15s, box-shadow .15s, background .15s;
+}
+button:hover:not(:disabled){filter:brightness(1.08);}
+button:active:not(:disabled){transform:scale(.98);}
+button:disabled{opacity:.5;cursor:not-allowed;}
+button:focus-visible{outline:3px solid #ffb300;outline-offset:2px;}
+
+/* ---------- Tablas ---------- */
+table{border-collapse:collapse;}
+thead th{background:var(--az2)!important;color:#fff!important;font-weight:700;}
+tbody tr:nth-child(even) td{background-color:#f7fafc;}
+tbody tr:hover td{background-color:#eef6fb;}
+td, th{border-color:#e3e9ee;}
+.table-wrap, .tabla-wrap, #tablaContainer{border-radius:10px;border:1px solid var(--borde);}
+
+/* ---------- Modales, avisos y carga ---------- */
+.modal-content, #modal, #modal .box, #confirmModal, #errorModal, #docenteModal, #secModal{
+  border-radius:12px!important;box-shadow:var(--sombra2)!important;
+}
+#toast, .toast{border-radius:8px!important;box-shadow:var(--sombra2)!important;font-weight:700;}
+.toast.ok, #toast.ok, .toast-ok{background:var(--ok)!important;}
+.toast.err, #toast.err, .toast-err{background:var(--err)!important;}
+
+/* ---------- Íconos de línea en tarjetas de menú ---------- */
+.mc-ico{flex:0 0 46px;width:46px;height:46px;border-radius:10px;background:#e9f2f7;color:var(--az2);
+  display:inline-flex;align-items:center;justify-content:center;font-size:22px;line-height:0;}
+.mc-ico svg{width:1.1em;height:1.1em;}
+.menu-card h3{display:flex!important;align-items:center;gap:12px;color:var(--az)!important;font-size:17px!important;}
+.menu-card{border-left:4px solid var(--az2)!important;padding:18px!important;}
+.menu-card:hover{transform:none!important;border-left-color:var(--cel)!important;box-shadow:var(--sombra2)!important;}
+.menu-card:hover .mc-ico{background:var(--az2);color:#fff;}
+
+@media (max-width:640px){
+  .inst-strip{font-size:10.5px;justify-content:center;padding:6px 12px;}
+  .inst-strip .f{display:none;}
+}
+@media print{ .inst-strip,.inst-footer{display:none!important;} }
+
+input, select, textarea, button{box-sizing:border-box;}
+.btn-primary, .btn-primary-action, .btn, .aceptar{background:var(--az2)!important;color:#fff!important;border:1px solid var(--az2)!important;}
+.btn-secondary-action, .btn-clean, .btn-secondary, .btn3, .btn-sec, .cancelar, .boton-secundario{
+  background:#fff!important;color:var(--az2)!important;border:1px solid var(--borde)!important;box-shadow:none!important;}
+.btn2{background:var(--cel)!important;color:#fff!important;border:1px solid var(--cel)!important;}
+.btn-delete, .btn-danger, .btnDanger{background:var(--err)!important;color:#fff!important;}
+.btn-ok, .btn-guardar, .boton-pdf{background:var(--ok)!important;color:#fff!important;}
+
+.siged-cab{display:flex;align-items:center;gap:14px;padding:14px 20px;border-radius:12px;margin-bottom:18px;border:1px solid var(--borde)!important;overflow:hidden;}
+.siged-cab img{width:48px;height:48px;object-fit:contain;border-radius:50%;border:1px solid var(--borde);padding:3px;background:#fff;}
+.siged-cab h1{margin:0!important;font-size:20px!important;color:var(--az)!important;}
+.siged-cab p{margin:2px 0 0!important;color:var(--txt2)!important;font-size:13.5px;}
+
+body{padding:0!important;}
+.contenedor{padding:20px 24px 0;}
+.fila-acciones{flex-wrap:wrap!important;}
+#btnBuscar{background:#fff!important;color:var(--az2)!important;border:1px solid var(--borde)!important;}
+#btnGuardar{background:var(--ok)!important;}
+.scroll-wrapper{margin:0 24px;overflow:auto;max-height:70vh;background:#fff;border:1px solid var(--borde);border-radius:10px;box-shadow:var(--sombra);}
+th{background:var(--az2)!important;color:#fff!important;border-color:#2b5874!important;font-size:12px!important;}
+td{border-color:#dfe6ec!important;}
+#tablaAgenda textarea{min-height:58px;font-size:13px;padding:6px 8px;}
+#tablaAgenda input[type=date]{min-height:34px;font-size:13px;padding:4px 6px;}
+#agendaBody tr[data-item="1"] td{border-top:2px solid var(--cel)!important;}
+.mensaje{border-radius:8px!important;}
+
+.fila{flex-wrap:wrap!important;}
+.campo{min-width:200px;}
+</style>
+
+</head>
+
+
+<body>
+
+
+<div class="contenedor">
+
+<div class="siged-cab"><img src="../img/escudo.png" alt="Escudo"><div><h1>Agenda del Vicedirector/a</h1><p>Escuela Provincial N° 7733 · Registro semanal de la gestión de vicedirección</p></div></div>
+
+
+
+<div class="card">
+
+    <div class="fila">
+
+        <div class="campo campo-vicedirector">
+            <label>Vicedirector/a</label>
+            <input
+                type="text"
+                id="vicedirector"
+                placeholder="Ingrese nombre y apellido">
+        </div>
+
+        <div class="campo campo-agenda">
+            <label>Agenda correspondiente</label>
+            <select id="tipoAgenda">
+                <option value="">Seleccione</option>
+                <option value="Turno Mañana">Turno Mañana</option>
+                <option value="Turno Tarde">Turno Tarde</option>
+            </select>
+        </div>
+
+        <div class="campo campo-escuela">
+            <label>Escuela</label>
+            <input type="text" id="escuela">
+        </div>
+
+        <div class="campo campo-director">
+            <label>Director/a</label>
+            <input type="text" id="director">
+        </div>
+
+    </div>
+
+</div>
+
+
+
+
+<div class="fila-acciones">
+
+    <div class="campo-fecha">
+        <label>Semana desde</label>
+        <input type="date" id="semanaDesde">
+    </div>
+
+    <div class="campo-fecha">
+        <label>Semana hasta</label>
+        <input type="date" id="semanaHasta">
+    </div>
+
+    <button
+        id="btnBuscar"
+        type="button"
+        onclick="buscarAgenda()">
+
+        🔎 Buscar agenda
+
+    </button>
+
+    <button
+        id="btnGuardar"
+        type="button"
+        onclick="guardarAgenda()">
+
+        💾 Guardar / Actualizar Agenda
+
+    </button>
+
+</div>
+
+<div id="mensaje"
+class="mensaje">
+
+</div>
+
+
+</div>
+
+
+
+
+<div class="scroll-wrapper">
+<table id="tablaAgenda">
+
+
+<thead>
+
+<tr>
+
+    <th rowspan="3">Fecha</th>
+
+    <th colspan="9">
+Modalidad de intervención
+</th>
+
+<th rowspan="3">
+Motivo
+</th>
+
+<th rowspan="3">
+Acciones concretadas
+</th>
+
+<th rowspan="3">
+Actividades complementarias
+</th>
+
+<th rowspan="3">
+Observaciones
+</th>
+
+</tr>
+
+<tr>
+
+    <th colspan="2">
+        Dimensión
+    </th>
+
+    <th rowspan="2">
+        Reunión
+    </th>
+
+    <th rowspan="2">
+        Entrevista
+    </th>
+
+    <th rowspan="2">
+        Mesa de Trabajo
+    </th>
+
+    <th rowspan="2">
+        Plenaria
+    </th>
+
+    <th colspan="2">
+        Documentos / Informes / Proyectos / Otros
+    </th>
+
+    <th rowspan="2">
+        Otras
+    </th>
+
+</tr>
+
+<tr>
+
+    <th>
+        Pedagógico<br>didáctico
+    </th>
+
+    <th>
+        Técnico<br>administrativo
+    </th>
+
+    <th>
+        De apoyo<br>Pedagógico
+    </th>
+
+    <th>
+        Técnico<br>administrativo
+    </th>
+
+</tr>
+
+</thead>
+
+
+
+<tbody id="agendaBody">
+
+</tbody>
+
+
+</table>
+
+
+
+</div>
+
+
+
+
+<div id="spinner">
+
+<div class="loader"></div>
+
+</div>
+
+
+
+<script>
+
+
+const agendaBody =
+document.getElementById("agendaBody");
+
+
+
+const dias=[
+
+"Lunes",
+"Martes",
+"Miércoles",
+"Jueves",
+"Viernes"
+
+];
+
+
+const ITEMS_POR_DIA=4;
+
+function buscarAgenda(){
+
+
+    const vicedirector =
+    document.getElementById(
+        "vicedirector"
+    ).value.trim();
+
+
+
+    const tipoAgenda =
+    document.getElementById(
+        "tipoAgenda"
+    ).value;
+
+
+
+    const desde =
+    document.getElementById(
+        "semanaDesde"
+    ).value;
+
+
+
+    const hasta =
+    document.getElementById(
+        "semanaHasta"
+    ).value;
+
+
+
+
+    if(!vicedirector){
+
+        alert(
+          "Debe ingresar el vicedirector/a"
+        );
+
+        return;
+
+    }
+
+
+
+    if(!tipoAgenda){
+
+        alert(
+          "Debe seleccionar la agenda correspondiente"
+        );
+
+        return;
+
+    }
+
+
+
+    if(!desde || !hasta){
+
+        alert(
+          "Seleccione rango de fechas"
+        );
+
+        return;
+
+    }
+
+
+    mostrarSpinner();
+
+
+
+    google.script.run
+
+    .withSuccessHandler(function(res){
+
+
+        ocultarSpinner();
+
+
+        console.log(
+          "RESPUESTA SERVIDOR:",
+          res
+        );
+
+
+
+        if(!res){
+
+            alert(
+              "El servidor no devolvió respuesta."
+            );
+
+            return;
+
+        }
+
+
+
+        if(!res.ok){
+
+            alert(
+              res.mensaje
+            );
+
+            return;
+
+        }
+
+
+
+        cargarAgendaEnFormulario(
+            res.datos
+        );
+
+
+    })
+
+
+    .withFailureHandler(function(error){
+
+
+        ocultarSpinner();
+
+
+        alert(
+          "Error servidor: " +
+          error.message
+        );
+
+
+    })
+
+
+    .buscarAgendaVicedirector(
+    String(desde),
+    String(hasta),
+    String(vicedirector),
+    String(tipoAgenda)
+);
+
+
+}
+
+function cargarAgendaEnFormulario(datos){
+
+    const filas =
+    document.querySelectorAll(
+      "#agendaBody tr"
+    );
+
+
+    filas.forEach(function(fila,i){
+
+
+        const a =
+        datos.actividades[i];
+
+
+        if(!a)
+        return;
+
+
+        fila.querySelector(".fecha").value =
+        a.fecha || "";
+
+        fila.querySelector(".pedagogico").checked =
+        a.pedagogico;
+
+
+        fila.querySelector(".tecnico").checked =
+        a.tecnico;
+
+
+        fila.querySelector(".reunion").checked =
+        a.reunion;
+
+
+        fila.querySelector(".entrevista").checked =
+        a.entrevista;
+
+
+        fila.querySelector(".mesa").checked =
+        a.mesa;
+
+
+        fila.querySelector(".plenaria").checked =
+        a.plenaria;
+
+
+        fila.querySelector(".apoyo").checked =
+        a.apoyo;
+
+
+        fila.querySelector(".docTecnico").checked =
+        a.docTecnico;
+
+
+        fila.querySelector(".otras").checked =
+        a.otras;
+
+
+        fila.querySelector(".motivo").value =
+        a.motivo || "";
+
+
+        fila.querySelector(".acciones").value =
+        a.acciones || "";
+
+
+        fila.querySelector(".actividades").value =
+        a.actividades || "";
+
+
+        fila.querySelector(".observaciones").value =
+        a.observaciones || "";
+
+
+    });
+
+
+}
+/*
+========================================
+CREAR TABLA DINÁMICA
+========================================
+*/
+
+
+function crearTabla(){
+
+
+agendaBody.innerHTML="";
+
+
+dias.forEach(dia=>{
+
+
+for(let i=1;i<=ITEMS_POR_DIA;i++){
+
+
+let tr=document.createElement("tr");
+
+
+tr.dataset.dia=dia;
+tr.dataset.item=i;
+
+
+
+tr.innerHTML=`
+
+<td>
+<input type="date" class="fecha">
+</td>
+
+<td class="check">
+<input type="checkbox" class="pedagogico">
+</td>
+
+
+<td class="check">
+<input type="checkbox" class="tecnico">
+</td>
+
+
+<td class="check">
+<input type="checkbox" class="reunion">
+</td>
+
+
+<td class="check">
+<input type="checkbox" class="entrevista">
+</td>
+
+
+<td class="check">
+<input type="checkbox" class="mesa">
+</td>
+
+
+<td class="check">
+<input type="checkbox" class="plenaria">
+</td>
+
+
+<td class="check">
+<input type="checkbox" class="apoyo">
+</td>
+
+
+<td class="check">
+<input type="checkbox" class="docTecnico">
+</td>
+
+
+<td class="check">
+<input type="checkbox" class="otras">
+</td>
+
+
+<td>
+<textarea class="motivo"></textarea>
+</td>
+
+
+<td>
+<textarea class="acciones"></textarea>
+</td>
+
+
+<td>
+<textarea class="actividades"></textarea>
+</td>
+
+
+<td>
+<textarea class="observaciones"></textarea>
+</td>
+
+`;
+
+
+
+agendaBody.appendChild(tr);
+
+
+}
+
+
+});
+
+
+}
+
+
+
+crearTabla();
+
+
+
+/*
+========================================
+AUTOCARGA DE FECHAS
+========================================
+*/
+
+
+document
+.getElementById("semanaDesde")
+.addEventListener(
+"change",
+cargarFechas
+);
+
+
+
+function cargarFechas(){
+
+
+const valor=
+document.getElementById("semanaDesde").value;
+
+
+if(!valor)return;
+
+
+
+let inicio =
+new Date(valor+"T00:00:00");
+
+
+
+let filas =
+document.querySelectorAll("#agendaBody tr");
+
+
+let indice=0;
+
+
+
+for(let d=0;d<5;d++){
+
+
+let fecha=new Date(inicio);
+
+
+fecha.setDate(
+inicio.getDate()+d
+);
+
+
+
+let f =
+fecha.toISOString()
+.substring(0,10);
+
+
+
+for(let i=0;i<ITEMS_POR_DIA;i++){
+
+
+filas[indice]
+.querySelector(".fecha")
+.value=f;
+
+
+indice++;
+
+
+}
+
+
+}
+
+
+}
+
+
+// CONTINÚA EN PARTE 2
+/*
+========================================
+SPINNER
+========================================
+*/
+
+
+function mostrarSpinner(){
+
+document
+.getElementById("spinner")
+.style.display="flex";
+
+}
+
+
+
+function ocultarSpinner(){
+
+document
+.getElementById("spinner")
+.style.display="none";
+
+}
+
+
+
+
+/*
+========================================
+MENSAJES
+========================================
+*/
+
+
+function mostrarMensaje(texto,tipo){
+
+
+const div =
+document.getElementById("mensaje");
+
+
+div.innerHTML=texto;
+
+
+div.className=
+"mensaje "+tipo;
+
+
+div.style.display="block";
+
+
+
+setTimeout(()=>{
+
+div.style.display="none";
+
+},5000);
+
+
+}
+
+
+
+
+
+/*
+========================================
+GUARDAR AGENDA
+========================================
+*/
+
+
+function guardarAgenda(){
+
+
+
+const semanaDesde =
+document
+.getElementById("semanaDesde")
+.value;
+
+
+
+const semanaHasta =
+document
+.getElementById("semanaHasta")
+.value;
+
+
+
+if(!semanaDesde){
+
+
+mostrarMensaje(
+"Debe seleccionar la fecha de inicio de la semana.",
+"error"
+);
+
+return;
+
+}
+
+
+
+
+/*
+Si no selecciona hasta,
+se completa automáticamente
+*/
+
+
+let hasta = semanaHasta;
+
+
+
+if(!hasta){
+
+
+let fecha =
+new Date(
+semanaDesde+"T00:00:00"
+);
+
+
+
+fecha.setDate(
+fecha.getDate()+4
+);
+
+
+
+hasta =
+fecha.toISOString()
+.substring(0,10);
+
+
+
+document
+.getElementById("semanaHasta")
+.value=hasta;
+
+
+}
+
+
+
+
+
+const actividades=[];
+
+
+
+const filas =
+document.querySelectorAll(
+"#agendaBody tr"
+);
+
+
+
+filas.forEach(fila=>{
+
+
+const datosFila={
+
+
+fecha:
+fila.querySelector(".fecha").value,
+
+pedagogico:
+fila.querySelector(".pedagogico").checked,
+
+
+tecnico:
+fila.querySelector(".tecnico").checked,
+
+
+reunion:
+fila.querySelector(".reunion").checked,
+
+
+entrevista:
+fila.querySelector(".entrevista").checked,
+
+
+mesa:
+fila.querySelector(".mesa").checked,
+
+
+plenaria:
+fila.querySelector(".plenaria").checked,
+
+
+apoyo:
+fila.querySelector(".apoyo").checked,
+
+
+docTecnico:
+fila.querySelector(".docTecnico").checked,
+
+
+otras:
+fila.querySelector(".otras").checked,
+
+
+motivo:
+fila.querySelector(".motivo").value,
+
+
+acciones:
+fila.querySelector(".acciones").value,
+
+
+actividades:
+fila.querySelector(".actividades").value,
+
+
+observaciones:
+fila.querySelector(".observaciones").value
+
+
+};
+
+
+
+
+/*
+Evita enviar filas vacías
+*/
+
+
+if(
+
+datosFila.fecha ||
+datosFila.motivo ||
+datosFila.acciones ||
+datosFila.actividades ||
+datosFila.observaciones
+
+){
+
+
+actividades.push(datosFila);
+
+
+}
+
+
+});
+
+
+
+
+if(actividades.length===0){
+
+
+mostrarMensaje(
+"No hay actividades cargadas para guardar.",
+"error"
+);
+
+
+return;
+
+
+}
+
+const datos={
+
+
+vicedirector:
+document
+.getElementById("vicedirector")
+.value
+.trim(),
+
+
+tipoAgenda:
+document
+.getElementById("tipoAgenda")
+.value,
+
+
+escuela:
+document
+.getElementById("escuela")
+.value,
+
+
+director:
+document
+.getElementById("director")
+.value,
+
+
+semanaDesde:
+semanaDesde,
+
+
+semanaHasta:
+hasta,
+
+
+actividades:
+actividades
+
+};
+
+if(!datos.vicedirector){
+
+mostrarMensaje(
+"Debe ingresar el nombre del vicedirector/a",
+"error"
+);
+
+return;
+
+}
+
+
+
+if(!datos.tipoAgenda){
+
+mostrarMensaje(
+"Debe seleccionar la agenda correspondiente",
+"error"
+);
+
+return;
+
+}
+
+mostrarSpinner();
+
+
+
+
+
+google.script.run
+
+.withSuccessHandler(function(res){
+
+
+
+ocultarSpinner();
+
+
+
+if(res.ok){
+
+mostrarMensaje(
+res.mensaje,
+"exito"
+);
+
+}else{
+
+
+mostrarMensaje(
+"ERROR: " + res.mensaje,
+"error"
+);
+
+}
+
+})
+
+
+.withFailureHandler(function(error){
+
+
+
+ocultarSpinner();
+
+
+
+mostrarMensaje(
+"Error: "+error.message,
+"error"
+);
+
+
+
+})
+
+
+mostrarSpinner();
+
+google.script.run
+  .withSuccessHandler(function(res){
+
+    ocultarSpinner();
+
+    if(res.ok){
+
+      mostrarMensaje(
+        res.mensaje,
+        "exito"
+      );
+
+      limpiarFormularioAgenda();
+
+    }else{
+
+      mostrarMensaje(
+        "ERROR: " + res.mensaje,
+        "error"
+      );
+
+    }
+
+  })
+  .withFailureHandler(function(error){
+
+    ocultarSpinner();
+
+    mostrarMensaje(
+      "Error: " + error.message,
+      "error"
+    );
+
+  })
+  .guardarAgendaVicedirector(datos);
+
+}
+
+function limpiarFormularioAgenda() {
+
+
+  // Limpiar datos generales
+
+  const campos = [
+    "vicedirector",
+    "escuela",
+    "director",
+    "semanaDesde",
+    "semanaHasta"
+  ];
+
+
+  campos.forEach(function(id){
+
+    const campo =
+      document.getElementById(id);
+
+    if(campo){
+
+      campo.value = "";
+
+    }
+
+  });
+
+
+
+  // Limpiar contenido de la tabla
+
+  const filas =
+    document.querySelectorAll(
+      "#agendaBody tr"
+    );
+
+
+  filas.forEach(function(fila){
+
+
+    const elementos =
+      fila.querySelectorAll(
+        "input, textarea"
+      );
+
+
+    elementos.forEach(function(elemento){
+
+
+      if(elemento.type === "checkbox"){
+
+        elemento.checked = false;
+
+      }
+      else{
+
+        elemento.value = "";
+
+      }
+
+
+    });
+
+
+  });
+
+
+}
+
+
+</script>
+
+
+
+<!-- ===================== TEMA INSTITUCIONAL SIGED: franja, pie e íconos ===================== -->
+<script>
+(function(){
+  var P = {
+    teacher:'<rect x="2" y="3" width="20" height="13" rx="1"/><path d="M8 21l4-5 4 5M7 8h6M7 11h4"/>',
+    cap:'<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5M22 10v6"/>',
+    userplus:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>',
+    folder:'<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
+    clipboard:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M8 12h8M8 16h5"/>'
+  };
+  function svg(n){
+    return '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (P[n] || P.clipboard) + '</svg>';
+  }
+  function icono(t){
+    t = String(t || "").toLowerCase();
+    if (/nuevo/.test(t)) return "userplus";
+    if (/docente|profesor/.test(t)) return "teacher";
+    if (/documenta/.test(t)) return "folder";
+    if (/estudiante|alumno/.test(t)) return "cap";
+    return "clipboard";
+  }
+  /* Tarjetas de menú: el emoji del título pasa a ícono de línea */
+  function iconosMenu(){
+    document.querySelectorAll(".menu-card h3").forEach(function(h){
+      if (h.querySelector(".mc-ico")) return;
+      var n = Array.prototype.find.call(h.childNodes, function(x){ return x.nodeType === 3 && x.textContent.trim(); });
+      if (n){
+        try{ n.textContent = n.textContent.replace(/^\s*(?:\p{Extended_Pictographic}|️|‍|\s)+/u, ""); }catch(e){}
+      }
+      var s = document.createElement("span");
+      s.className = "mc-ico";
+      s.innerHTML = svg(icono(h.textContent));
+      h.insertBefore(s, h.firstChild);
+    });
+  }
+  function fecha(){
+    try{
+      var t = new Date().toLocaleDateString("es-AR", { weekday:"long", day:"numeric", month:"long", year:"numeric" });
+      return t.charAt(0).toUpperCase() + t.slice(1);
+    }catch(e){ return ""; }
+  }
+  function iniciar(){
+    if (!document.querySelector(".inst-strip")){
+      var f = document.createElement("div");
+      f.className = "inst-strip";
+      f.innerHTML = '<span>Provincia del Chubut · Ministerio de Educación</span><span class="f">' + fecha() + '</span>';
+      document.body.insertBefore(f, document.body.firstChild);
+
+      var pie = document.createElement("footer");
+      pie.className = "inst-footer";
+      pie.innerHTML = "<b>SIGED®</b> · Escuela Provincial N° 7733 · Puerto Madryn, Chubut";
+      var destino = document.getElementById("contenido") || document.getElementById("appContainer") || document.body;
+      destino.appendChild(pie);
+    }
+    iconosMenu();
+    if (window.MutationObserver){
+      var tmr = null;
+      new MutationObserver(function(){ clearTimeout(tmr); tmr = setTimeout(iconosMenu, 60); })
+        .observe(document.body, { childList:true, subtree:true });
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
+  else iniciar();
+})();
+</script>
+
+<script>SIGEDApp.arrancar("");</script>
+</body>
+
+</html>

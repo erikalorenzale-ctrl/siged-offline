@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script src="../js/config.js"></script><script src="../js/db.js"></script><script src="../js/core.js"></script><script src="../js/shim.js"></script><script>SIGEDApp.modulo("firmaLibroTemas");</script>
+
+<meta charset="utf-8">
+
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Firma Libro de Temas</title>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --c1:#1E4A63;
+  --c2:#029CDC;
+  --bg:#eef4f7;
+  --txt:#103f3f;
+  --line:#d7e7ee;
+  --card:#fff;
+  --ok:#0a7d4f;
+  --err:#c0392b;
+}
+*{box-sizing:border-box;font-family:'Lato',sans-serif}
+body{margin:0;background:var(--bg);color:var(--txt)}
+.header{background:var(--c1);color:#fff;border-bottom:5px solid var(--c2);padding:18px 22px}
+.header h1{margin:0;font-size:26px}
+.header p{margin:6px 0 0;opacity:.95}
+.wrap{max-width:1400px;margin:0 auto;padding:20px}
+.card{background:var(--card);border-radius:18px;box-shadow:0 8px 22px rgba(0,0,0,.08);padding:18px}
+.filters{display:grid;grid-template-columns:repeat(4,minmax(180px,1fr));gap:12px;align-items:end}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:12px;font-weight:700;color:var(--c1);text-transform:uppercase}
+.field input,.field select{height:42px;border-radius:12px;border:1px solid #cfe1e8;padding:0 12px;font-size:14px;background:#fff}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.btn{border:none;border-radius:12px;height:42px;padding:0 18px;cursor:pointer;font-weight:700;font-size:14px}
+.btn-primary{background:var(--c1);color:#fff}.btn-secondary{background:#e9eef1;color:#20373b}
+.msg{min-height:22px;margin:10px 0 14px;font-size:14px;color:#5b7075}.msg.err{color:var(--err)}.msg.ok{color:var(--ok)}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:16px;background:#fff}
+table{width:100%;border-collapse:collapse;min-width:1300px}
+thead th{background:#f4fafa;color:var(--c1);font-size:12px;text-transform:uppercase;padding:10px;border-bottom:1px solid var(--line);text-align:left}
+tbody td{padding:10px;border-bottom:1px solid #eef6f6;font-size:13px;vertical-align:top}
+tbody tr:hover{background:#fbfeff}.firma-ok{color:var(--ok);font-weight:700}.firma-pend{color:#a66f00;font-weight:700}
+.badge{display:inline-block;padding:4px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#edf7fc;color:#0c5675}
+.login-wrap{max-width:440px;margin:60px auto}.logo-mini{width:70px;height:70px;border-radius:50%;background:#fff;padding:6px;display:block;margin:0 auto 14px;box-shadow:0 8px 20px rgba(0,0,0,.08)}
+.hidden{display:none !important}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.38);display:none;align-items:center;justify-content:center;padding:18px;z-index:9999}
+.modal{width:min(820px,96vw);max-height:90vh;overflow:auto;background:#fff;border-radius:18px;box-shadow:0 18px 48px rgba(0,0,0,.28)}
+.modal-head{background:var(--c1);color:#fff;padding:14px 18px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.modal-body{padding:18px}.kv{display:grid;grid-template-columns:180px 1fr;gap:10px 14px}.kv div:nth-child(odd){font-weight:700;color:var(--c1)}.spinner-overlay{position:fixed;inset:0;background:rgba(255,255,255,.82);display:none;align-items:center;justify-content:center;z-index:12000}.spinner-box{background:#fff;border-radius:18px;padding:22px 26px;box-shadow:0 18px 48px rgba(0,0,0,.18);display:flex;flex-direction:column;align-items:center;gap:12px;min-width:180px}.spinner-ring{width:54px;height:54px;border:6px solid #d7e7ee;border-top:6px solid var(--c1);border-radius:50%;animation:spin 1s linear infinite}.spinner-text{font-size:14px;font-weight:700;color:var(--c1)}@keyframes spin{to{transform:rotate(360deg)}}
+@media (max-width:900px){.filters{grid-template-columns:1fr 1fr}} @media (max-width:640px){.filters{grid-template-columns:1fr}.kv{grid-template-columns:1fr}}
+</style>
+
+<!-- ===================== TEMA INSTITUCIONAL SIGED (igual a la plataforma) ===================== -->
+<style id="siged-tema">
+:root{
+  --c1:#1E4A63; --c2:#029CDC;
+  --az:#15374b; --az2:#1E4A63; --cel:#029CDC; --oro:#c8a24a;
+  --bg:#f2f5f8; --borde:#dbe3ea; --txt:#1d2b36; --txt2:#5b6b78;
+  --ok:#1b7f4f; --err:#b3261e;
+  --sombra:0 1px 2px rgba(16,40,58,.06),0 4px 14px rgba(16,40,58,.06);
+  --sombra2:0 2px 4px rgba(16,40,58,.08),0 10px 26px rgba(16,40,58,.12);
+}
+html,body{background:var(--bg)!important;}
+body{color:var(--txt);font-family:'Lato',sans-serif;font-size:15px;line-height:1.45;}
+body *{font-family:inherit;}
+
+/* ---------- Franja y pie institucional ---------- */
+.inst-strip{
+  display:flex;justify-content:space-between;gap:12px;
+  background:var(--az);color:#cfdde6;font-size:12px;letter-spacing:.04em;text-transform:uppercase;padding:6px 24px;
+}
+.inst-strip .f{text-transform:none;letter-spacing:0;}
+.inst-footer{margin-top:28px;padding:16px 24px;text-align:center;color:var(--txt2);font-size:12.5px;
+  border-top:1px solid var(--borde);background:#fff;}
+.inst-footer b{color:var(--az);}
+
+/* ---------- Encabezados de cada página ---------- */
+body > header, body > .header, #header, .siged-cab{
+  background:#fff!important;color:var(--txt)!important;
+  border-bottom:1px solid var(--borde)!important;position:relative;
+  box-shadow:0 1px 0 rgba(0,0,0,.02);
+}
+body > header::after, body > .header::after, .siged-cab::after{
+  content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;
+  background:linear-gradient(90deg,var(--az2) 0 60%,var(--cel) 60% 85%,var(--oro) 85% 100%);
+}
+body > header h1, body > .header h1, body > .header div[style*="font-size:20px"], #header h1{
+  color:var(--az)!important;font-weight:700;font-size:19px!important;
+}
+body > header p, body > .header div[style*="font-size:13px"]{color:var(--txt2)!important;opacity:1!important;}
+body > header img, body > .header img{
+  height:50px!important;width:50px!important;object-fit:contain;border-radius:50%!important;
+  background:#fff!important;padding:3px!important;border:1px solid var(--borde);
+}
+.sep{display:none;}
+
+/* ---------- Tarjetas ---------- */
+.card, .modulo-content, .menu-card, .blockGroup{
+  border-radius:12px!important;border:1px solid var(--borde);box-shadow:var(--sombra)!important;
+}
+.card{background:#fff;}
+h1,h2,h3{color:var(--az);}
+
+/* ---------- Campos ---------- */
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=button]):not([type=submit]),
+select, textarea{
+  border:1px solid #c9d6df!important;border-radius:8px!important;background:#fff;color:var(--txt);
+  font-size:14.5px;min-height:40px;
+}
+select[multiple]{min-height:96px;}
+textarea{min-height:80px;}
+input:focus, select:focus, textarea:focus{
+  outline:none!important;border-color:var(--cel)!important;box-shadow:0 0 0 3px rgba(2,156,220,.18)!important;
+}
+label{color:var(--az2);font-weight:700;font-size:13.5px;}
+input[type=checkbox], input[type=radio]{accent-color:var(--az2);}
+
+/* ---------- Botones ---------- */
+button{
+  border-radius:8px!important;font-weight:700;font-size:14px;cursor:pointer;
+  min-height:40px;transition:filter .15s, box-shadow .15s, background .15s;
+}
+button:hover:not(:disabled){filter:brightness(1.08);}
+button:active:not(:disabled){transform:scale(.98);}
+button:disabled{opacity:.5;cursor:not-allowed;}
+button:focus-visible{outline:3px solid #ffb300;outline-offset:2px;}
+
+/* ---------- Tablas ---------- */
+table{border-collapse:collapse;}
+thead th{background:var(--az2)!important;color:#fff!important;font-weight:700;}
+tbody tr:nth-child(even) td{background-color:#f7fafc;}
+tbody tr:hover td{background-color:#eef6fb;}
+td, th{border-color:#e3e9ee;}
+.table-wrap, .tabla-wrap, #tablaContainer{border-radius:10px;border:1px solid var(--borde);}
+
+/* ---------- Modales, avisos y carga ---------- */
+.modal-content, #modal, #modal .box, #confirmModal, #errorModal, #docenteModal, #secModal{
+  border-radius:12px!important;box-shadow:var(--sombra2)!important;
+}
+#toast, .toast{border-radius:8px!important;box-shadow:var(--sombra2)!important;font-weight:700;}
+.toast.ok, #toast.ok, .toast-ok{background:var(--ok)!important;}
+.toast.err, #toast.err, .toast-err{background:var(--err)!important;}
+
+/* ---------- Íconos de línea en tarjetas de menú ---------- */
+.mc-ico{flex:0 0 46px;width:46px;height:46px;border-radius:10px;background:#e9f2f7;color:var(--az2);
+  display:inline-flex;align-items:center;justify-content:center;font-size:22px;line-height:0;}
+.mc-ico svg{width:1.1em;height:1.1em;}
+.menu-card h3{display:flex!important;align-items:center;gap:12px;color:var(--az)!important;font-size:17px!important;}
+.menu-card{border-left:4px solid var(--az2)!important;padding:18px!important;}
+.menu-card:hover{transform:none!important;border-left-color:var(--cel)!important;box-shadow:var(--sombra2)!important;}
+.menu-card:hover .mc-ico{background:var(--az2);color:#fff;}
+
+@media (max-width:640px){
+  .inst-strip{font-size:10.5px;justify-content:center;padding:6px 12px;}
+  .inst-strip .f{display:none;}
+}
+@media print{ .inst-strip,.inst-footer{display:none!important;} }
+
+input, select, textarea, button{box-sizing:border-box;}
+.btn-primary, .btn-primary-action, .btn, .aceptar{background:var(--az2)!important;color:#fff!important;border:1px solid var(--az2)!important;}
+.btn-secondary-action, .btn-clean, .btn-secondary, .btn3, .btn-sec, .cancelar, .boton-secundario{
+  background:#fff!important;color:var(--az2)!important;border:1px solid var(--borde)!important;box-shadow:none!important;}
+.btn2{background:var(--cel)!important;color:#fff!important;border:1px solid var(--cel)!important;}
+.btn-delete, .btn-danger, .btnDanger{background:var(--err)!important;color:#fff!important;}
+.btn-ok, .btn-guardar, .boton-pdf{background:var(--ok)!important;color:#fff!important;}
+
+.siged-cab{display:flex;align-items:center;gap:14px;padding:14px 20px;border-radius:12px;margin-bottom:18px;border:1px solid var(--borde)!important;overflow:hidden;}
+.siged-cab img{width:48px;height:48px;object-fit:contain;border-radius:50%;border:1px solid var(--borde);padding:3px;background:#fff;}
+.siged-cab h1{margin:0!important;font-size:20px!important;color:var(--az)!important;}
+.siged-cab p{margin:2px 0 0!important;color:var(--txt2)!important;font-size:13.5px;}
+
+.login-wrap{margin:48px auto!important;}
+.login-wrap .siged-cab{margin:-4px -4px 16px;box-shadow:none;}
+.cab-wrap{max-width:1400px;margin:0 auto;padding:20px 20px 0;}
+.cab-wrap .siged-cab{margin-bottom:0;background:#fff;}
+.card{padding:18px 20px!important;}
+.field label{color:var(--az2)!important;letter-spacing:.03em;}
+.btn{border-radius:8px!important;}
+.table-wrap{border-color:var(--borde)!important;border-radius:10px!important;}
+.badge{background:#e9f2f7!important;color:var(--az2)!important;}
+.modal{border-radius:12px!important;}
+.modal-head{background:var(--az2)!important;border-bottom:3px solid var(--cel);}
+.modal-head .btn{min-height:0;}
+.kv{border-top:1px solid var(--borde);padding-top:12px;}
+#btnFirmarModal, #btnConfirmarFirmaFixed{background:var(--ok)!important;border-color:var(--ok)!important;}
+.spinner-ring{border-top-color:var(--az2)!important;}
+.spinner-box{border-radius:12px!important;}
+</style>
+
+</head>
+<body>
+
+<div id="loginView" class="login-wrap">
+  <div class="card">
+    <div class="siged-cab"><img src="../img/escudo.png" alt="Escudo"><div><h1>Firma del Libro de Temas</h1><p>Dirección / Vicedirección · Escuela Provincial N° 7733</p></div></div>
+    <div class="field"><label>Usuario o correo</label><input id="usuario" type="text"></div>
+    <div class="field" style="margin-top:10px"><label>Contraseña</label><input id="password" type="password"></div>
+    <div style="margin-top:14px" class="actions"><button class="btn btn-primary" onclick="doLogin()">Ingresar</button></div>
+    <div id="loginMsg" class="msg"></div>
+  </div>
+</div>
+
+<div id="appView" class="hidden">
+  <div class="cab-wrap"><div class="siged-cab"><img src="../img/escudo.png" alt="Escudo"><div><h1>Firma de observación de clase</h1><p>Registro de firma de Dirección / Vicedirección en el Libro de Temas</p></div></div></div>
+
+  <div class="wrap">
+    <div class="card">
+      <div class="filters">
+        <div class="field">
+          <label>Curso</label>
+          <select id="fCurso"><option value="">Todos</option></select>
+        </div>
+        <div class="field">
+          <label>Asignatura</label>
+          <select id="fAsignatura"><option value="">Todas</option></select>
+        </div>
+        <div class="field">
+          <label>Ciclo lectivo</label>
+          <select id="fCiclo"><option value="">Todos</option></select>
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" onclick="buscar()">Buscar</button>
+          <button class="btn btn-secondary" onclick="limpiarFiltros()">Limpiar</button>
+          <button class="btn btn-secondary" onclick="cerrarSesion()">Salir</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="msg" class="msg"></div>
+
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Curso</th>
+              <th>Asignatura</th>
+              <th>Ciclo</th>
+              <th>Clase N°</th>
+              <th>Unidad</th>
+              <th>Carácter</th>
+              <th>Docente</th>
+              <th>Firma autoridad</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tbBody">
+            <tr><td colspan="10">Sin datos.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="spinnerOverlay" class="spinner-overlay">
+  <div class="spinner-box">
+    <div class="spinner-ring"></div>
+    <div id="spinnerText" class="spinner-text">Procesando…</div>
+  </div>
+</div>
+
+<div id="modalBg" class="modal-bg">
+  <div class="modal">
+    <div class="modal-head">
+      <span>Detalle de la clase</span>
+      <button class="btn btn-secondary" style="height:34px" onclick="cerrarModal()">Cerrar</button>
+    </div>
+    <div class="modal-body">
+      <div id="modalKv" class="kv"></div>
+      <div style="margin-top:16px" class="actions">
+        <button id="btnFirmarModal" class="btn btn-primary">Firmar observación</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let TOKEN = null;
+let DATA = [];
+let CURRENT = null;
+let CONFIRM_MODAL = null;
+
+function byId(id){ return document.getElementById(id); }
+function esc(v){
+  return String(v == null ? "" : v)
+    .replace(/&/g,"&amp;")
+    .replace(/</g,"&lt;")
+    .replace(/>/g,"&gt;")
+    .replace(/\"/g,"&quot;")
+    .replace(/'/g,"&#39;");
+}
+
+function setMsg(msg, type){
+  const el = byId('msg');
+  const loginMsg = byId('loginMsg');
+  if (el){ el.className = 'msg' + (type ? ' ' + type : ''); el.textContent = msg || ''; }
+  if (loginMsg){ loginMsg.className = 'msg' + (type ? ' ' + type : ''); loginMsg.textContent = msg || ''; }
+}
+
+function clearLoginMsg(){
+  const el = byId('loginMsg');
+  if (el) el.textContent = '';
+}
+
+function showSpinner(text){
+  const overlay = byId('spinnerOverlay');
+  const label = byId('spinnerText');
+  if (label) label.textContent = text || 'Procesando…';
+  if (overlay) overlay.style.display = 'flex';
+}
+
+function hideSpinner(){
+  const overlay = byId('spinnerOverlay');
+  if (overlay) overlay.style.display = 'none';
+}
+
+function doLogin(){
+  clearLoginMsg();
+  const usuarioEl = byId('usuario');
+  const passwordEl = byId('password');
+  const usuario = usuarioEl ? usuarioEl.value.trim() : '';
+  const password = passwordEl ? passwordEl.value.trim() : '';
+
+  if (!usuario || !password){
+    setMsg('Completa usuario y contraseña.', 'err');
+    return;
+  }
+
+  showSpinner('Iniciando sesión…');
+
+  google.script.run
+    .withSuccessHandler(res => {
+      hideSpinner();
+      if (!res || !res.ok){
+        const msgEl = byId('loginMsg');
+        if (msgEl){
+          msgEl.textContent = res?.msg || 'Error de autenticación.';
+          msgEl.className = 'msg err';
+        }
+        return;
+      }
+      TOKEN = res.token;
+      byId('loginView')?.classList.add('hidden');
+      byId('appView')?.classList.remove('hidden');
+      setMsg('Sesión iniciada correctamente.', 'ok');
+      cargarFiltrosYTabla();
+    })
+    .withFailureHandler(err => {
+      hideSpinner();
+      const msgEl = byId('loginMsg');
+      if (msgEl){
+        msgEl.textContent = err?.message || err || 'Error.';
+        msgEl.className = 'msg err';
+      }
+    })
+    .login(usuario, password);
+}
+
+function cerrarSesion(){
+  if (TOKEN){
+    try{ google.script.run.logout(TOKEN); }catch(e){}
+  }
+  TOKEN = null;
+  DATA = [];
+  CURRENT = null;
+  cerrarModal();
+  cerrarConfirmacionFirma();
+  byId('appView')?.classList.add('hidden');
+  byId('loginView')?.classList.remove('hidden');
+  if (byId('usuario')) byId('usuario').value = '';
+  if (byId('password')) byId('password').value = '';
+  if (byId('tbBody')) byId('tbBody').innerHTML = '<tr><td colspan="10">Sin datos.</td></tr>';
+  setMsg('');
+}
+
+function fillSelect(id, items, allText){
+  const el = byId(id);
+  if (!el) return;
+  el.innerHTML = '';
+  const opt0 = document.createElement('option');
+  opt0.value = '';
+  opt0.textContent = allText || 'Todos';
+  el.appendChild(opt0);
+  (items || []).forEach(v => {
+    const opt = document.createElement('option');
+    opt.value = String(v);
+    opt.textContent = String(v);
+    el.appendChild(opt);
+  });
+}
+
+function filtrosActuales(){
+  return {
+    curso: byId('fCurso')?.value.trim() || '',
+    asignatura: byId('fAsignatura')?.value.trim() || '',
+    ciclo: byId('fCiclo')?.value.trim() || ''
+  };
+}
+
+function cargarFiltrosYTabla(){
+  google.script.run
+    .withSuccessHandler(res => {
+      if (!res || !res.ok){
+        setMsg(res?.msg || 'No se pudieron cargar datos.', 'err');
+        return;
+      }
+      fillSelect('fCurso', res.data?.filtros?.cursos || [], 'Todos');
+      fillSelect('fAsignatura', res.data?.filtros?.asignaturas || [], 'Todas');
+      fillSelect('fCiclo', res.data?.filtros?.ciclos || [], 'Todos');
+      DATA = res.data?.items || [];
+      renderTabla(DATA);
+    })
+    .withFailureHandler(err => setMsg(err?.message || err, 'err'))
+    .apiListarClasesParaFirma(TOKEN, {});
+}
+
+function buscar(){
+  setMsg('Buscando clases…');
+  showSpinner('Buscando clases…');
+  google.script.run
+    .withSuccessHandler(res => {
+      if (!res || !res.ok){
+        setMsg(res?.msg || 'No se pudo buscar.', 'err');
+        return;
+      }
+      hideSpinner();
+      DATA = res.data?.items || [];
+      renderTabla(DATA);
+      setMsg('Se encontraron ' + DATA.length + ' registro(s).', 'ok');
+    })
+    .withFailureHandler(err => {
+      hideSpinner();
+      setMsg(err?.message || err, 'err');
+    })
+    .apiListarClasesParaFirma(TOKEN, filtrosActuales());
+}
+
+function limpiarFiltros(){
+  if (byId('fCurso')) byId('fCurso').value = '';
+  if (byId('fAsignatura')) byId('fAsignatura').value = '';
+  if (byId('fCiclo')) byId('fCiclo').value = '';
+  buscar();
+}
+
+function renderTabla(items){
+  const tb = byId('tbBody');
+  if (!tb) return;
+
+  if (!items || !items.length){
+    tb.innerHTML = '<tr><td colspan="10">No hay registros para los filtros seleccionados.</td></tr>';
+    return;
+  }
+
+  tb.innerHTML = items.map((r, i) => {
+    const yaFirmada = !!String(r.firmaAutoridad || '').trim();
+    return `
+      <tr>
+        <td>${esc(r.fecha)}</td>
+        <td>${esc(r.curso)}</td>
+        <td>${esc(r.asignatura)}</td>
+        <td>${esc(r.ciclo)}</td>
+        <td>${esc(r.claseNro)}</td>
+        <td>${esc(r.unidad)}</td>
+        <td>${esc(r.caracter)}</td>
+        <td>${esc(r.docente)}</td>
+        <td>${yaFirmada ? `<span class="firma-ok">${esc(r.firmaAutoridad)}</span>` : '<span class="firma-pend">Pendiente</span>'}</td>
+        <td>
+          <div class="actions">
+            <button class="btn btn-secondary" style="height:34px" onclick="verDetalle(${i})">Ver</button>
+            <button class="btn btn-primary" style="height:34px" onclick="firmar(${i})" ${yaFirmada ? 'disabled title="La clase ya fue firmada"' : ''}>Firmar</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function verDetalle(idx){
+  CURRENT = DATA[idx] || null;
+  if (!CURRENT) return;
+
+  const kv = byId('modalKv');
+  if (!kv) return;
+
+  kv.innerHTML = `
+    <div>Fecha</div><div>${esc(CURRENT.fecha)}</div>
+    <div>Curso</div><div>${esc(CURRENT.curso)}</div>
+    <div>Asignatura</div><div>${esc(CURRENT.asignatura)}</div>
+    <div>Ciclo</div><div>${esc(CURRENT.ciclo)}</div>
+    <div>Clase N°</div><div>${esc(CURRENT.claseNro)}</div>
+    <div>Unidad</div><div>${esc(CURRENT.unidad)}</div>
+    <div>Carácter</div><div>${esc(CURRENT.caracter)}</div>
+    <div>Contenidos</div><div>${esc(CURRENT.contenidos)}</div>
+    <div>Actividades</div><div>${esc(CURRENT.actividades)}</div>
+    <div>Observaciones</div><div>${esc(CURRENT.observaciones)}</div>
+    <div>Docente</div><div>${esc(CURRENT.docente)}</div>
+    <div>Firma autoridad</div><div>${CURRENT.firmaAutoridad ? esc(CURRENT.firmaAutoridad) : 'Pendiente'}</div>
+  `;
+
+  const btn = byId('btnFirmarModal');
+  if (btn){
+    const yaFirmada = !!String(CURRENT.firmaAutoridad || '').trim();
+    btn.disabled = yaFirmada;
+    btn.textContent = yaFirmada ? 'Ya firmada' : 'Firmar observación';
+    btn.onclick = function(){ if (!yaFirmada) firmarActual(); };
+  }
+
+  const modal = byId('modalBg');
+  if (modal) modal.style.display = 'flex';
+}
+
+function cerrarModal(){
+  const modal = byId('modalBg');
+  if (modal) modal.style.display = 'none';
+}
+
+function firmar(idx){
+  CURRENT = DATA[idx] || null;
+  if (!CURRENT) return;
+  if (String(CURRENT.firmaAutoridad || '').trim()){
+    setMsg('La clase ya fue firmada.', 'err');
+    return;
+  }
+  abrirConfirmacionFirma();
+}
+
+function firmarActual(){
+  if (!CURRENT) return;
+  if (String(CURRENT.firmaAutoridad || '').trim()){
+    setMsg('La clase ya fue firmada.', 'err');
+    cerrarConfirmacionFirma();
+    return;
+  }
+
+  const btnOk = byId('btnConfirmarFirmaFixed');
+  const btnCancel = byId('btnCancelarFirmaFixed');
+  if (btnOk) btnOk.disabled = true;
+  if (btnCancel) btnCancel.disabled = true;
+
+  showSpinner('Firmando observación…');
+
+  google.script.run
+    .withSuccessHandler(res => {
+      hideSpinner();
+      if (!res || !res.ok){
+        setMsg(res?.msg || 'No se pudo firmar.', 'err');
+        cerrarConfirmacionFirma();
+        return;
+      }
+      setMsg(res.msg || 'Observación firmada.', 'ok');
+      cerrarConfirmacionFirma();
+      cerrarModal();
+      buscar();
+    })
+    .withFailureHandler(err => {
+      hideSpinner();
+      setMsg(err?.message || err, 'err');
+      cerrarConfirmacionFirma();
+    })
+    .apiFirmarObservacionClase({ token:TOKEN, rowNumber: CURRENT.rowNumber });
+}
+
+function abrirConfirmacionFirma(){
+  cerrarConfirmacionFirma();
+  if (!CURRENT) return;
+
+  const modal = document.createElement('div');
+  modal.className = 'modal-bg';
+  modal.style.display = 'flex';
+  modal.id = 'confirmModalFirma';
+
+  modal.innerHTML = `
+    <div class="modal" style="max-width:460px">
+      <div class="modal-head">
+        <span>Confirmar firma</span>
+      </div>
+      <div class="modal-body">
+        <div style="line-height:1.5">
+          <div><b>Curso:</b> ${esc(CURRENT.curso)}</div>
+          <div><b>Asignatura:</b> ${esc(CURRENT.asignatura)}</div>
+          <div><b>Clase N°:</b> ${esc(CURRENT.claseNro)}</div>
+          <div><b>Docente:</b> ${esc(CURRENT.docente)}</div>
+        </div>
+        <p style="margin-top:14px">¿Deseás firmar la observación de esta clase?</p>
+        <div class="actions" style="margin-top:14px">
+          <button class="btn btn-primary" id="btnConfirmarFirmaFixed">Firmar</button>
+          <button class="btn btn-secondary" id="btnCancelarFirmaFixed">Cancelar</button>
+        </div>
+      </div>
+    </div>`;
+
+  document.body.appendChild(modal);
+  CONFIRM_MODAL = modal;
+
+  const btnCancel = modal.querySelector('#btnCancelarFirmaFixed');
+  const btnConfirm = modal.querySelector('#btnConfirmarFirmaFixed');
+
+  if (btnCancel) btnCancel.onclick = cerrarConfirmacionFirma;
+  if (btnConfirm) btnConfirm.onclick = firmarActual;
+}
+
+function cerrarConfirmacionFirma(){
+  const modal = byId('confirmModalFirma') || CONFIRM_MODAL;
+  if (modal && modal.parentNode) modal.parentNode.removeChild(modal);
+  CONFIRM_MODAL = null;
+}
+</script>
+
+<!-- ===================== TEMA INSTITUCIONAL SIGED: franja, pie e íconos ===================== -->
+<script>
+(function(){
+  var P = {
+    teacher:'<rect x="2" y="3" width="20" height="13" rx="1"/><path d="M8 21l4-5 4 5M7 8h6M7 11h4"/>',
+    cap:'<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5M22 10v6"/>',
+    userplus:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>',
+    folder:'<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
+    clipboard:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M8 12h8M8 16h5"/>'
+  };
+  function svg(n){
+    return '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (P[n] || P.clipboard) + '</svg>';
+  }
+  function icono(t){
+    t = String(t || "").toLowerCase();
+    if (/nuevo/.test(t)) return "userplus";
+    if (/docente|profesor/.test(t)) return "teacher";
+    if (/documenta/.test(t)) return "folder";
+    if (/estudiante|alumno/.test(t)) return "cap";
+    return "clipboard";
+  }
+  /* Tarjetas de menú: el emoji del título pasa a ícono de línea */
+  function iconosMenu(){
+    document.querySelectorAll(".menu-card h3").forEach(function(h){
+      if (h.querySelector(".mc-ico")) return;
+      var n = Array.prototype.find.call(h.childNodes, function(x){ return x.nodeType === 3 && x.textContent.trim(); });
+      if (n){
+        try{ n.textContent = n.textContent.replace(/^\s*(?:\p{Extended_Pictographic}|️|‍|\s)+/u, ""); }catch(e){}
+      }
+      var s = document.createElement("span");
+      s.className = "mc-ico";
+      s.innerHTML = svg(icono(h.textContent));
+      h.insertBefore(s, h.firstChild);
+    });
+  }
+  function fecha(){
+    try{
+      var t = new Date().toLocaleDateString("es-AR", { weekday:"long", day:"numeric", month:"long", year:"numeric" });
+      return t.charAt(0).toUpperCase() + t.slice(1);
+    }catch(e){ return ""; }
+  }
+  function iniciar(){
+    if (!document.querySelector(".inst-strip")){
+      var f = document.createElement("div");
+      f.className = "inst-strip";
+      f.innerHTML = '<span>Provincia del Chubut · Ministerio de Educación</span><span class="f">' + fecha() + '</span>';
+      document.body.insertBefore(f, document.body.firstChild);
+
+      var pie = document.createElement("footer");
+      pie.className = "inst-footer";
+      pie.innerHTML = "<b>SIGED®</b> · Escuela Provincial N° 7733 · Puerto Madryn, Chubut";
+      var destino = document.getElementById("contenido") || document.getElementById("appContainer") || document.body;
+      destino.appendChild(pie);
+    }
+    iconosMenu();
+    if (window.MutationObserver){
+      var tmr = null;
+      new MutationObserver(function(){ clearTimeout(tmr); tmr = setTimeout(iconosMenu, 60); })
+        .observe(document.body, { childList:true, subtree:true });
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
+  else iniciar();
+})();
+</script>
+
+<script>SIGEDApp.arrancar("");</script>
+</body>
+</html>
